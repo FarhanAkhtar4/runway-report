@@ -19,6 +19,15 @@ export async function GET(request: NextRequest) {
     const briefs = await db.weeklyBrief.findMany({
       where: { orgId },
       orderBy: { createdAt: 'desc' },
+      include: {
+        snapshot: {
+          select: {
+            date: true,
+            mrr: true,
+            runwayMonths: true,
+          },
+        },
+      },
     });
 
     return Response.json({ briefs });

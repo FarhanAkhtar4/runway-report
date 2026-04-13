@@ -61,10 +61,34 @@ function getRunwayBorder(months: number): string {
   return "border-rose-200 dark:border-rose-800";
 }
 
+function getRunwayGlow(months: number): string {
+  if (months > 6) return "shadow-emerald-200/50 dark:shadow-emerald-900/20";
+  if (months >= 3) return "shadow-amber-200/50 dark:shadow-amber-900/20";
+  return "shadow-rose-200/50 dark:shadow-rose-900/20";
+}
+
 function getRunwayIcon(months: number): string {
   if (months > 6) return "🟢";
   if (months >= 3) return "🟡";
   return "🔴";
+}
+
+// Decorative gradient accent for each card type
+function getCardGradient(title: string): string {
+  switch (title) {
+    case "Monthly Recurring Revenue":
+      return "from-emerald-500/5 to-transparent";
+    case "Active Subscriptions":
+      return "from-teal-500/5 to-transparent";
+    case "Runway Months":
+      return "from-amber-500/5 to-transparent";
+    case "Monthly Burn Rate":
+      return "from-orange-500/5 to-transparent";
+    case "Cash Balance":
+      return "from-slate-500/5 to-transparent";
+    default:
+      return "from-transparent to-transparent";
+  }
 }
 
 interface KpiCardData {
@@ -148,82 +172,96 @@ export function KpiCards({
       animate="show"
       className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"
     >
-      {cards.map((card) => (
-        <motion.div key={card.title} variants={itemVariants}>
-          <Card
-            className={`relative overflow-hidden transition-shadow hover:shadow-md ${
-              card.special === "runway" && card.runwayMonths !== undefined
-                ? `${getRunwayBorder(card.runwayMonths)}`
-                : ""
-            }`}
-          >
-            <CardContent className="p-4 sm:p-5">
-              <div className="flex items-start justify-between">
-                <div className="space-y-2">
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    {card.title}
-                  </p>
-                  <div className="flex items-baseline gap-2">
-                    <p className="text-2xl font-bold tracking-tight">
-                      {card.value}
+      {cards.map((card) => {
+        const isRunway = card.special === "runway" && card.runwayMonths !== undefined;
+        const runwayMonths = card.runwayMonths || 0;
+        const gradient = getCardGradient(card.title);
+
+        return (
+          <motion.div key={card.title} variants={itemVariants} whileHover={{ y: -2 }}>
+            <Card
+              className={`relative overflow-hidden transition-all duration-200 hover:shadow-lg ${
+                isRunway
+                  ? `${getRunwayBorder(runwayMonths)} shadow-md ${getRunwayGlow(runwayMonths)}`
+                  : "hover:shadow-md"
+              }`}
+            >
+              {/* Decorative gradient */}
+              <div className={`absolute inset-0 bg-gradient-to-br ${gradient} pointer-events-none`} />
+
+              {/* Runway card pulse indicator */}
+              {isRunway && runwayMonths < 6 && (
+                <div className={`absolute top-2 right-2 size-2 rounded-full animate-pulse ${
+                  runwayMonths < 3 ? "bg-rose-500" : "bg-amber-500"
+                }`} />
+              )}
+
+              <CardContent className="p-4 sm:p-5 relative">
+                <div className="flex items-start justify-between">
+                  <div className="space-y-2">
+                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                      {card.title}
                     </p>
-                    {card.suffix && (
-                      <span className="text-xs text-muted-foreground">
-                        {card.suffix}
-                      </span>
+                    <div className="flex items-baseline gap-2">
+                      <p className="text-2xl font-bold tracking-tight">
+                        {card.value}
+                      </p>
+                      {card.suffix && (
+                        <span className="text-xs text-muted-foreground">
+                          {card.suffix}
+                        </span>
+                      )}
+                    </div>
+                    {card.trend !== null && (
+                      <div className="flex items-center gap-1">
+                        {card.trend > 0 ? (
+                          <TrendingUp className="size-3 text-emerald-600 dark:text-emerald-400" />
+                        ) : (
+                          <TrendingDown className="size-3 text-rose-600 dark:text-rose-400" />
+                        )}
+                        <span
+                          className={`text-xs font-medium ${
+                            card.title === "Monthly Burn Rate"
+                              ? card.trend > 0
+                                ? "text-rose-600 dark:text-rose-400"
+                                : "text-emerald-600 dark:text-emerald-400"
+                              : card.trend > 0
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-rose-600 dark:text-rose-400"
+                          }`}
+                        >
+                          {card.trend > 0 ? "+" : ""}
+                          {card.trend.toFixed(1)}%
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          vs last week
+                        </span>
+                      </div>
+                    )}
+                    {isRunway && (
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs">{getRunwayIcon(runwayMonths)}</span>
+                        <span
+                          className={`text-xs font-medium ${getRunwayColor(runwayMonths)}`}
+                        >
+                          {runwayMonths > 6
+                            ? "Healthy"
+                            : runwayMonths >= 3
+                            ? "Caution"
+                            : "Critical"}
+                        </span>
+                      </div>
                     )}
                   </div>
-                  {card.trend !== null && (
-                    <div className="flex items-center gap-1">
-                      {card.trend > 0 ? (
-                        <TrendingUp className="size-3 text-emerald-600 dark:text-emerald-400" />
-                      ) : (
-                        <TrendingDown className="size-3 text-rose-600 dark:text-rose-400" />
-                      )}
-                      <span
-                        className={`text-xs font-medium ${
-                          card.title === "Monthly Burn Rate"
-                            ? card.trend > 0
-                              ? "text-rose-600 dark:text-rose-400"
-                              : "text-emerald-600 dark:text-emerald-400"
-                            : card.trend > 0
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-rose-600 dark:text-rose-400"
-                        }`}
-                      >
-                        {card.trend > 0 ? "+" : ""}
-                        {card.trend.toFixed(1)}%
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        vs last week
-                      </span>
-                    </div>
-                  )}
-                  {card.special === "runway" && card.runwayMonths !== undefined && (
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs">{getRunwayIcon(card.runwayMonths)}</span>
-                      <span
-                        className={`text-xs font-medium ${getRunwayColor(
-                          card.runwayMonths
-                        )}`}
-                      >
-                        {card.runwayMonths > 6
-                          ? "Healthy"
-                          : card.runwayMonths >= 3
-                          ? "Caution"
-                          : "Critical"}
-                      </span>
-                    </div>
-                  )}
+                  <div className={`flex items-center justify-center size-9 rounded-lg ${card.iconBg}`}>
+                    {card.icon}
+                  </div>
                 </div>
-                <div className={`flex items-center justify-center size-9 rounded-lg ${card.iconBg}`}>
-                  {card.icon}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-      ))}
+              </CardContent>
+            </Card>
+          </motion.div>
+        );
+      })}
     </motion.div>
   );
 }

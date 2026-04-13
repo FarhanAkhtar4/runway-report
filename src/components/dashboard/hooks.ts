@@ -34,6 +34,12 @@ export interface FinancialSnapshot {
   rawData: string;
 }
 
+export interface BriefSnapshot {
+  date: string;
+  mrr: number;
+  runwayMonths: number;
+}
+
 export interface WeeklyBrief {
   id: string;
   orgId: string;
@@ -42,6 +48,7 @@ export interface WeeklyBrief {
   status: string;
   sentAt: string | null;
   createdAt: string;
+  snapshot: BriefSnapshot;
 }
 
 export interface DashboardData {

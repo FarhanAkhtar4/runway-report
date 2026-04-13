@@ -94,7 +94,11 @@ export function Briefs() {
 
   const sortedBriefs = briefs
     ? [...briefs].sort(
-        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        (a, b) => {
+          const dateA = a.snapshot?.date || a.createdAt;
+          const dateB = b.snapshot?.date || b.createdAt;
+          return new Date(dateB).getTime() - new Date(dateA).getTime();
+        }
       )
     : [];
 
@@ -172,7 +176,7 @@ export function Briefs() {
                                 Weekly Financial Brief
                               </CardTitle>
                               <CardDescription className="text-xs">
-                                {format(parseISO(brief.createdAt), "MMMM d, yyyy")}
+                                {format(parseISO(brief.snapshot?.date || brief.createdAt), "MMMM d, yyyy")}
                               </CardDescription>
                             </div>
                           </div>

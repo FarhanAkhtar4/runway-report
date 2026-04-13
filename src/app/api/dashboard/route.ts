@@ -62,10 +62,19 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Fetch latest brief
+    // Fetch latest brief with snapshot info
     const latestBrief = await db.weeklyBrief.findFirst({
       where: { orgId },
       orderBy: { createdAt: 'desc' },
+      include: {
+        snapshot: {
+          select: {
+            date: true,
+            mrr: true,
+            runwayMonths: true,
+          },
+        },
+      },
     });
 
     return Response.json({

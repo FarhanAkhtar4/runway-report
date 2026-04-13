@@ -1,12 +1,16 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { Sparkles } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { FileText, Sparkles } from "lucide-react";
 import { useDashboard } from "./hooks";
 import { KpiCards, KpiCardsSkeleton } from "./kpi-cards";
 import { MrrTrendChart, SubscriptionActivityChart, RunwayForecastChart, ChartSkeleton } from "./charts";
+import { CashFlowChart } from "./cash-flow-chart";
+import { MrrBreakdown } from "./mrr-breakdown";
+import { HealthScoreGauge, calculateHealthScore } from "./health-score";
+import { FinancialAlerts } from "./financial-alerts";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -67,6 +71,16 @@ export function Overview() {
     );
   }
 
+  // Calculate health score
+  const healthScore = calculateHealthScore({
+    runwayMonths: latestSnapshot.runwayMonths,
+    mrrTrend,
+    churnedSubscriptions: latestSnapshot.churnedSubscriptions,
+    activeSubscriptions: latestSnapshot.activeSubscriptions,
+    cashBalance: latestSnapshot.cashBalance,
+    burnRate: latestSnapshot.burnRateCalculated,
+  });
+
   const briefPreview = latestBrief?.aiGeneratedSummary
     ? latestBrief.aiGeneratedSummary.length > 200
       ? latestBrief.aiGeneratedSummary.slice(0, 200) + "..."
@@ -81,11 +95,21 @@ export function Overview() {
       className="space-y-6"
     >
       {/* Page Header */}
+      <motion.div variants={itemVariants} className="flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
+          <p className="text-muted-foreground text-sm mt-1">
+            Financial overview for {data.organization.name}
+          </p>
+        </div>
+        <div className="hidden sm:block">
+          <HealthScoreGauge score={healthScore} />
+        </div>
+      </motion.div>
+
+      {/* Alerts */}
       <motion.div variants={itemVariants}>
-        <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-muted-foreground text-sm mt-1">
-          Financial overview for {data.organization.name}
-        </p>
+        <FinancialAlerts latestSnapshot={latestSnapshot} previousSnapshot={previousSnapshot} />
       </motion.div>
 
       {/* KPI Cards */}
@@ -98,13 +122,23 @@ export function Overview() {
         />
       </motion.div>
 
-      {/* Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <motion.div variants={itemVariants}>
+      {/* MRR Trend + MRR Breakdown Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <motion.div variants={itemVariants} className="lg:col-span-2">
           <MrrTrendChart snapshots={recentSnapshots} />
         </motion.div>
         <motion.div variants={itemVariants}>
+          <MrrBreakdown snapshot={latestSnapshot} />
+        </motion.div>
+      </div>
+
+      {/* Subscription + Cash Flow Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <motion.div variants={itemVariants}>
           <SubscriptionActivityChart snapshots={recentSnapshots} />
+        </motion.div>
+        <motion.div variants={itemVariants}>
+          <CashFlowChart snapshots={recentSnapshots} />
         </motion.div>
       </div>
 
@@ -115,7 +149,9 @@ export function Overview() {
 
       {/* Latest AI Brief */}
       <motion.div variants={itemVariants}>
-        <Card className="border-emerald-200 dark:border-emerald-800 bg-gradient-to-br from-emerald-50/50 to-teal-50/50 dark:from-emerald-950/20 dark:to-teal-950/20">
+        <Card className="border-emerald-200 dark:border-emerald-800 bg-gradient-to-br from-emerald-50/50 via-background to-teal-50/30 dark:from-emerald-950/20 dark:via-background dark:to-teal-950/10 overflow-hidden relative">
+          {/* Decorative accent */}
+          <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-emerald-100/40 dark:from-emerald-900/20 to-transparent rounded-bl-full pointer-events-none" />
           <CardHeader>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -126,7 +162,7 @@ export function Overview() {
                   <CardTitle className="text-base">Latest AI Brief</CardTitle>
                   <CardDescription>
                     {latestBrief
-                      ? `Week of ${latestBrief.createdAt}`
+                      ? `Week of ${latestBrief.snapshot?.date || latestBrief.createdAt}`
                       : "No briefs generated yet"}
                   </CardDescription>
                 </div>
@@ -140,7 +176,6 @@ export function Overview() {
                       : ""
                   }
                 >
-                  <FileText className="size-3 mr-1" />
                   {latestBrief.status === "sent" ? "Sent" : "Draft"}
                 </Badge>
               )}
@@ -148,7 +183,7 @@ export function Overview() {
           </CardHeader>
           <CardContent>
             {briefPreview ? (
-              <p className="text-sm text-muted-foreground leading-relaxed">
+              <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">
                 {briefPreview}
               </p>
             ) : (

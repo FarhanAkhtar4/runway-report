@@ -19,6 +19,7 @@ import {
   Tooltip,
   TooltipTrigger,
   TooltipContent,
+  TooltipProvider,
 } from "@/components/ui/tooltip";
 import { useWeeklySync } from "./hooks";
 import { toast } from "sonner";
@@ -69,99 +70,121 @@ export function DashboardLayout({
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md">
-        <div className="flex items-center justify-between h-14 px-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2">
-              <div className="flex items-center justify-center size-8 rounded-lg bg-emerald-600 text-white">
-                <Plane className="size-4" />
+    <TooltipProvider delayDuration={300}>
+      <div className="min-h-screen flex flex-col bg-background">
+        {/* Top Bar */}
+        <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60">
+          <div className="flex items-center justify-between h-14 px-4 sm:px-6">
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
+                <div className="relative">
+                  <div className="absolute inset-0 bg-emerald-400/30 rounded-lg blur-sm" />
+                  <div className="relative flex items-center justify-center size-8 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm">
+                    <Plane className="size-4" />
+                  </div>
+                </div>
+                <span className="font-bold text-lg tracking-tight hidden sm:block">
+                  <span className="bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent">Runway</span>{" "}
+                  <span className="text-foreground">Report</span>
+                </span>
               </div>
-              <span className="font-semibold text-lg tracking-tight hidden sm:block">
-                Runway Report
-              </span>
+              <div className="hidden md:flex items-center gap-2 text-sm text-muted-foreground">
+                <span className="text-border">|</span>
+                <span className="flex items-center gap-1.5">
+                  <div className="size-1.5 rounded-full bg-emerald-500" />
+                  {orgName}
+                </span>
+              </div>
             </div>
-            <div className="hidden md:flex items-center gap-2 text-sm text-muted-foreground">
-              <span className="text-border">|</span>
-              <span>{orgName}</span>
+
+            <div className="flex items-center gap-2">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+                    className="size-9 hover:bg-accent"
+                  >
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.div
+                        key={theme}
+                        initial={{ rotate: -90, opacity: 0 }}
+                        animate={{ rotate: 0, opacity: 1 }}
+                        exit={{ rotate: 90, opacity: 0 }}
+                        transition={{ duration: 0.15 }}
+                      >
+                        {theme === "dark" ? (
+                          <Sun className="size-4" />
+                        ) : (
+                          <Moon className="size-4" />
+                        )}
+                      </motion.div>
+                    </AnimatePresence>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Toggle theme</TooltipContent>
+              </Tooltip>
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleSync}
+                    disabled={syncing}
+                    className="gap-2 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 dark:hover:bg-emerald-950/30 dark:hover:text-emerald-400 dark:hover:border-emerald-800 transition-colors"
+                  >
+                    <RefreshCw
+                      className={`size-3.5 ${syncing ? "animate-spin" : ""}`}
+                    />
+                    <span className="hidden sm:inline">Sync</span>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Trigger weekly sync</TooltipContent>
+              </Tooltip>
             </div>
           </div>
-
-          <div className="flex items-center gap-2">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                  className="size-9"
-                >
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.div
-                      key={theme}
-                      initial={{ rotate: -90, opacity: 0 }}
-                      animate={{ rotate: 0, opacity: 1 }}
-                      exit={{ rotate: 90, opacity: 0 }}
-                      transition={{ duration: 0.15 }}
-                    >
-                      {theme === "dark" ? (
-                        <Sun className="size-4" />
-                      ) : (
-                        <Moon className="size-4" />
-                      )}
-                    </motion.div>
-                  </AnimatePresence>
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Toggle theme</TooltipContent>
-            </Tooltip>
-
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleSync}
-                  disabled={syncing}
-                  className="gap-2"
-                >
-                  <RefreshCw
-                    className={`size-3.5 ${syncing ? "animate-spin" : ""}`}
-                  />
-                  <span className="hidden sm:inline">Sync</span>
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Trigger weekly sync</TooltipContent>
-            </Tooltip>
-          </div>
-        </div>
-      </header>
+        </header>
 
       <div className="flex flex-1">
         {/* Sidebar — Desktop */}
-        <aside className="hidden md:flex w-56 flex-col border-r bg-muted/30">
+        <aside className="hidden md:flex w-56 flex-col border-r bg-gradient-to-b from-muted/40 to-muted/20">
           <nav className="flex-1 p-3 space-y-1">
             {navItems.map((item) => (
-              <button
+              <motion.button
                 key={item.id}
                 onClick={() => onTabChange(item.id)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 ${
+                whileHover={{ x: 2 }}
+                whileTap={{ scale: 0.98 }}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 relative ${
                   activeTab === item.id
-                    ? "bg-emerald-600 text-white shadow-sm"
+                    ? "bg-gradient-to-r from-emerald-600 to-emerald-500 text-white shadow-md shadow-emerald-200/50 dark:shadow-emerald-900/30"
                     : "text-muted-foreground hover:bg-accent hover:text-foreground"
                 }`}
               >
-                {item.icon}
-                {item.label}
-              </button>
+                {activeTab === item.id && (
+                  <motion.div
+                    layoutId="sidebar-active"
+                    className="absolute inset-0 bg-gradient-to-r from-emerald-600 to-emerald-500 rounded-lg"
+                    transition={{ type: "spring", bounce: 0.2, duration: 0.4 }}
+                  />
+                )}
+                <span className="relative z-10 flex items-center gap-3">
+                  {item.icon}
+                  {item.label}
+                </span>
+              </motion.button>
             ))}
           </nav>
 
           <div className="p-3 border-t">
             <div className="flex items-center gap-2 px-3 py-2">
-              <div className="size-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-xs text-muted-foreground">Live</span>
+              <div className="relative">
+                <div className="size-2 rounded-full bg-emerald-500" />
+                <div className="absolute inset-0 size-2 rounded-full bg-emerald-500 animate-ping opacity-40" />
+              </div>
+              <span className="text-xs text-muted-foreground">All systems live</span>
             </div>
           </div>
         </aside>
@@ -184,34 +207,47 @@ export function DashboardLayout({
       </div>
 
       {/* Bottom Nav — Mobile */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t bg-background/95 backdrop-blur-md safe-area-pb">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t bg-background/95 backdrop-blur-xl safe-area-pb">
         <div className="flex items-center justify-around h-16">
           {navItems.map((item) => (
             <button
               key={item.id}
               onClick={() => onTabChange(item.id)}
-              className={`flex flex-col items-center justify-center gap-1 px-3 py-2 min-w-[56px] rounded-lg transition-colors ${
+              className={`flex flex-col items-center justify-center gap-1 px-3 py-2 min-w-[56px] rounded-lg transition-all duration-150 ${
                 activeTab === item.id
                   ? "text-emerald-600"
-                  : "text-muted-foreground"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              {item.icon}
-              <span className="text-[10px] font-medium">{item.label}</span>
+              <div className="relative">
+                {item.icon}
+                {activeTab === item.id && (
+                  <motion.div
+                    layoutId="mobile-nav-dot"
+                    className="absolute -bottom-1 left-1/2 -translate-x-1/2 size-1 rounded-full bg-emerald-600"
+                    transition={{ type: "spring", bounce: 0.2, duration: 0.4 }}
+                  />
+                )}
+              </div>
+              <span className={`text-[10px] font-medium ${activeTab === item.id ? "text-emerald-600" : ""}`}>
+                {item.label}
+              </span>
             </button>
           ))}
         </div>
       </nav>
 
       {/* Footer */}
-      <footer className="hidden md:block border-t py-3 px-6 text-center">
+      <footer className="hidden md:block border-t py-3 px-6 text-center bg-muted/20">
         <p className="text-xs text-muted-foreground">
           Powered by{" "}
           <span className="font-semibold bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent">
             Runway Report AI
           </span>
+          {" · "}Your Fractional CFO Agent
         </p>
       </footer>
-    </div>
+      </div>
+    </TooltipProvider>
   );
 }
