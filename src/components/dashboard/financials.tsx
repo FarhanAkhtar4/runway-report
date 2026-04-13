@@ -1,9 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import { format, parseISO } from "date-fns";
-import { Download, ArrowUpDown, TrendingDown, TrendingUp } from "lucide-react";
+import {
+  Download,
+  ArrowUpDown,
+  TrendingDown,
+  TrendingUp,
+  DollarSign,
+  UserPlus,
+  Flame,
+  Clock,
+} from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +25,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useSnapshots, type FinancialSnapshot } from "./hooks";
+import { SnapshotDetailModal } from "./snapshot-detail-modal";
+import { ChurnRateChart } from "./churn-rate-chart";
+import { PeriodSelector, type PeriodValue } from "./period-selector";
 
 type SortKey = "date" | "mrr" | "activeSubscriptions" | "cashBalance" | "burnRateCalculated" | "runwayMonths";
 type SortDir = "asc" | "desc";
@@ -46,7 +58,7 @@ function getRunwayBadge(months: number) {
     <Badge className="bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300 border-0">
       {months.toFixed(1)}mo
     </Badge>
-  );
+    );
 }
 
 function SortIcon({ column, sortKey, sortDir }: { column: SortKey; sortKey: SortKey; sortDir: SortDir }) {
@@ -62,6 +74,57 @@ export function Financials() {
   const { data: snapshots, isLoading, error } = useSnapshots();
   const [sortKey, setSortKey] = useState<SortKey>("date");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
+  const [selectedSnapshot, setSelectedSnapshot] = useState<FinancialSnapshot | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [period, setPeriod] = useState<PeriodValue>("12W");
+
+  // Filter snapshots based on period selection
+  const filteredSnapshots = useMemo(() => {
+    if (!snapshots) return [];
+    const sorted = [...snapshots].sort((a, b) => a.date.localeCompare(b.date));
+    if (period === "All") return sorted;
+    const weeks = period === "4W" ? 4 : period === "8W" ? 8 : 12;
+    return sorted.slice(-weeks);
+  }, [snapshots, period]);
+
+  const sortedSnapshots = useMemo(() =>
+    filteredSnapshots
+      ? [...filteredSnapshots].sort((a, b) => {
+          const aVal = a[sortKey];
+          const bVal = b[sortKey];
+          if (typeof aVal === "string" && typeof bVal === "string") {
+            return sortDir === "asc" ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+          }
+          return sortDir === "asc"
+            ? (aVal as number) - (bVal as number)
+            : (bVal as number) - (aVal as number);
+        })
+      : [],
+    [filteredSnapshots, sortKey, sortDir]
+  );
+
+  // Compute summary stats
+  const summaryStats = useMemo(() => {
+    if (!filteredSnapshots || filteredSnapshots.length === 0) {
+      return { avgMrr: 0, totalNewTrials: 0, avgChurnRate: 0, bestRunway: 0 };
+    }
+    const avgMrr = filteredSnapshots.reduce((sum, s) => sum + s.mrr, 0) / filteredSnapshots.length;
+    const totalNewTrials = filteredSnapshots.reduce((sum, s) => sum + s.newTrials, 0);
+    const churnRates = filteredSnapshots
+      .filter((s) => s.activeSubscriptions > 0)
+      .map((s) => (s.churnedSubscriptions / s.activeSubscriptions) * 100);
+    const avgChurnRate = churnRates.length > 0 ? churnRates.reduce((a, b) => a + b, 0) / churnRates.length : 0;
+    const bestRunway = Math.max(...filteredSnapshots.map((s) => s.runwayMonths));
+    return { avgMrr, totalNewTrials, avgChurnRate, bestRunway };
+  }, [filteredSnapshots]);
+
+  // Find previous snapshot for the modal (uses full dataset, not filtered)
+  const previousSnapshot = useMemo(() => {
+    if (!selectedSnapshot || !snapshots) return null;
+    const sorted = [...snapshots].sort((a, b) => a.date.localeCompare(b.date));
+    const idx = sorted.findIndex((s) => s.id === selectedSnapshot.id);
+    return idx > 0 ? sorted[idx - 1] : null;
+  }, [selectedSnapshot, snapshots]);
 
   const handleSort = (key: SortKey) => {
     if (sortKey === key) {
@@ -72,18 +135,10 @@ export function Financials() {
     }
   };
 
-  const sortedSnapshots = snapshots
-    ? [...snapshots].sort((a, b) => {
-        const aVal = a[sortKey];
-        const bVal = b[sortKey];
-        if (typeof aVal === "string" && typeof bVal === "string") {
-          return sortDir === "asc" ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
-        }
-        return sortDir === "asc"
-          ? (aVal as number) - (bVal as number)
-          : (bVal as number) - (aVal as number);
-      })
-    : [];
+  const handleRowClick = (snapshot: FinancialSnapshot) => {
+    setSelectedSnapshot(snapshot);
+    setModalOpen(true);
+  };
 
   const handleExportCSV = (data: FinancialSnapshot[]) => {
     const headers = ["Date", "MRR", "Active Subscriptions", "New Trials", "Churned", "Cash Balance", "Burn Rate", "Runway (months)"];
@@ -148,17 +203,97 @@ export function Financials() {
             All weekly financial snapshots
           </p>
         </div>
-        <Button variant="outline" size="sm" className="gap-2" onClick={() => handleExportCSV(sortedSnapshots)}>
-          <Download className="size-3.5" />
-          Export CSV
-        </Button>
+        <div className="flex items-center gap-3">
+          <PeriodSelector value={period} onChange={setPeriod} />
+          <Button variant="outline" size="sm" className="gap-2" onClick={() => handleExportCSV(sortedSnapshots)}>
+            <Download className="size-3.5" />
+            Export CSV
+          </Button>
+        </div>
       </div>
 
+      {/* Summary Stats Row */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, delay: 0.0 }}
+          className="rounded-lg border bg-card p-4 space-y-1"
+        >
+          <div className="flex items-center gap-2">
+            <div className="rounded-md p-1.5 bg-emerald-100 dark:bg-emerald-900/40">
+              <DollarSign className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+            </div>
+            <span className="text-xs text-muted-foreground">Average MRR</span>
+          </div>
+          <span className="text-lg font-semibold tracking-tight">
+            {formatCurrency(summaryStats.avgMrr)}
+          </span>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, delay: 0.05 }}
+          className="rounded-lg border bg-card p-4 space-y-1"
+        >
+          <div className="flex items-center gap-2">
+            <div className="rounded-md p-1.5 bg-violet-100 dark:bg-violet-900/40">
+              <UserPlus className="size-3.5 text-violet-600 dark:text-violet-400" />
+            </div>
+            <span className="text-xs text-muted-foreground">Total New Trials</span>
+          </div>
+          <span className="text-lg font-semibold tracking-tight">
+            {summaryStats.totalNewTrials.toLocaleString()}
+          </span>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, delay: 0.1 }}
+          className="rounded-lg border bg-card p-4 space-y-1"
+        >
+          <div className="flex items-center gap-2">
+            <div className="rounded-md p-1.5 bg-rose-100 dark:bg-rose-900/40">
+              <Flame className="size-3.5 text-rose-600 dark:text-rose-400" />
+            </div>
+            <span className="text-xs text-muted-foreground">Avg Churn Rate</span>
+          </div>
+          <span className="text-lg font-semibold tracking-tight">
+            {summaryStats.avgChurnRate.toFixed(2)}%
+          </span>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, delay: 0.15 }}
+          className="rounded-lg border bg-card p-4 space-y-1"
+        >
+          <div className="flex items-center gap-2">
+            <div className="rounded-md p-1.5 bg-emerald-100 dark:bg-emerald-900/40">
+              <Clock className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+            </div>
+            <span className="text-xs text-muted-foreground">Best Runway</span>
+          </div>
+          <span className="text-lg font-semibold tracking-tight">
+            {summaryStats.bestRunway.toFixed(1)} mo
+          </span>
+        </motion.div>
+      </div>
+
+      {/* Churn Rate Chart */}
+      {filteredSnapshots && filteredSnapshots.length > 0 && (
+        <ChurnRateChart snapshots={filteredSnapshots} />
+      )}
+
+      {/* Financial Snapshots Table */}
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Financial Snapshots</CardTitle>
           <CardDescription>
-            {sortedSnapshots.length} snapshot{sortedSnapshots.length !== 1 ? "s" : ""} recorded
+            {sortedSnapshots.length} snapshot{sortedSnapshots.length !== 1 ? "s" : ""} recorded — click a row for details
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
@@ -228,13 +363,14 @@ export function Financials() {
                 {sortedSnapshots.map((s: FinancialSnapshot) => (
                   <TableRow
                     key={s.id}
-                    className={
+                    className={`cursor-pointer hover:bg-muted/50 transition-colors ${
                       s.runwayMonths < 3
                         ? "bg-rose-50/50 dark:bg-rose-950/10"
                         : s.runwayMonths < 6
                         ? "bg-amber-50/50 dark:bg-amber-950/10"
                         : ""
-                    }
+                    }`}
+                    onClick={() => handleRowClick(s)}
                   >
                     <TableCell className="font-medium">
                       {format(parseISO(s.date), "MMM d, yyyy")}
@@ -265,6 +401,14 @@ export function Financials() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Snapshot Detail Modal */}
+      <SnapshotDetailModal
+        snapshot={selectedSnapshot}
+        previousSnapshot={previousSnapshot}
+        open={modalOpen}
+        onOpenChange={setModalOpen}
+      />
     </motion.div>
   );
 }

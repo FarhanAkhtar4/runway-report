@@ -198,3 +198,343 @@ Task: QA testing, new features, styling improvements, and bug fixes
 - Activity timeline generates events client-side from data — could be improved with a dedicated activity_events table
 - No actual email sending for briefs (status "sent" is set during seed)
 - Integration connect buttons still show toast messages instead of real OAuth
+
+---
+Task ID: 9
+Agent: Feature Development
+Task: Create NotificationCenter, PeriodSelector, UnitEconomics components and integrate into layout
+
+## Work Log
+
+### 1. NotificationCenter (`notification-center.tsx`)
+- Bell icon button with animated count badge for unread notifications
+- Popover panel using shadcn/ui Popover, Badge, Button, ScrollArea
+- Header with "Notifications" title, unread count badge, and "Mark all read" button
+- Notification items with:
+  - Color-coded icons by type (alert=rose, warning=amber, success=emerald, info=sky)
+  - Title, description, relative timestamp ("2h ago", "1d ago")
+  - Unread dot indicator (color-matched to type)
+  - Click-to-mark-as-read interaction
+- Empty state with Bell icon and "No notifications" message
+- Generates notifications from financial data:
+  - Runway warnings (critical <3mo, caution <6mo)
+  - MRR milestones ($60K, $50K)
+  - Churn spikes (>4% critical, >2.5% warning)
+  - Sync completion notifications
+  - Brief generation notifications
+  - MRR growth/decline week-over-week
+- Read/unread state tracked with useState + Set
+- Framer Motion animations for list items and badge
+
+### 2. PeriodSelector (`period-selector.tsx`)
+- Segmented button group: "4W" | "8W" | "12W" | "All"
+- Uses shadcn/ui Button with variant toggling
+- Emerald accent for selected state with layoutId spring animation
+- Compact design — small buttons in a row with rounded-lg container
+- Exports PeriodValue type for reuse
+
+### 3. UnitEconomics (`unit-economics.tsx`)
+- Card showing 6 key unit economics metrics in a 2×3 / 3×2 grid:
+  - Revenue per Subscription: MRR / Active Subscriptions
+  - Customer Lifetime Value (est): ARPU × (1/churnRate) × 12
+  - Customer Acquisition Cost (est): (Burn Rate - MRR*0.3) / New Trials
+  - LTV:CAC Ratio: CLV / CAC (color-coded: green ≥3, amber 1-3, red <1)
+  - Payback Period (est): CAC / ARPU
+  - Churn Rate: Churned / Active Subscriptions
+- Each metric has icon, value, and description
+- Deterministic math only — no AI
+- Framer Motion staggered entrance animation
+
+### 4. Layout Integration
+- Updated `layout.tsx`:
+  - Imported NotificationCenter from "./notification-center"
+  - Imported useDashboard, useBriefs from "./hooks"
+  - Added NotificationCenter to header (before theme toggle)
+  - Passes latestSnapshot, previousSnapshot, and briefs from hooks
+- Updated `overview.tsx`:
+  - Imported UnitEconomics from "./unit-economics"
+  - Added UnitEconomics card between Cash Flow and Runway Forecast rows
+
+## QA Verification
+- Lint passes clean (zero errors)
+- Dev server compiles successfully
+- All API routes returning 200
+- No breaking changes to existing layout functionality
+
+## Stage Summary
+- 3 new components created: NotificationCenter, PeriodSelector, UnitEconomics
+- Layout updated with Bell icon notification center in header
+- Unit Economics card added to dashboard overview
+- All components use "use client", shadcn/ui, motion, Lucide icons, TypeScript
+- Matches existing code style (emerald theme, Framer Motion animations)
+
+---
+Task ID: 8
+Agent: Feature Development
+Task: Create Snapshot Detail Modal, Churn Rate Chart, and update Financials tab
+
+## New Features Added
+
+1. **Snapshot Detail Modal** (`snapshot-detail-modal.tsx`)
+   - Rich drill-down view when clicking a financial snapshot row in the Financials tab
+   - Uses shadcn/ui Dialog component with proper TypeScript typing
+   - Header: Shows snapshot date with status badge (Healthy/Caution/Critical based on runway)
+   - Key Metrics Grid (2x3): MRR, Active Subscriptions, New Trials, Churned, Cash Balance, Burn Rate
+     - Each metric has a colored icon and background (Lucide icons: DollarSign, Users, UserPlus, UserMinus, Wallet, Flame)
+     - Shows delta from previous snapshot with green/red coloring and arrow icons
+   - Runway Section: Visual progress bar with color coding (green >6mo, amber 3-6mo, red <3mo)
+     - Animated fill with Framer Motion
+     - Label showing Healthy/Caution/Critical status
+   - Week-over-Week Changes section: Grid comparing current vs previous snapshot values
+     - Shows delta value and percentage change
+     - Green for positive trends, red for negative, inverted logic for burn rate/churned
+   - Raw Data Section (Collapsible): Formatted JSON display of parsed rawData
+     - Uses shadcn/ui Collapsible component with chevron toggle
+   - Entrance animations via Framer Motion (staggered for metric cards, sequential for sections)
+   - Currency formatting with Intl.NumberFormat
+   - Props: `{ snapshot, previousSnapshot, open, onOpenChange }`
+
+2. **Churn Rate Trend Chart** (`churn-rate-chart.tsx`)
+   - Recharts AreaChart similar to MRR trend chart
+   - Shows churn rate percentage over 12 weeks
+   - Churn rate = (churnedSubscriptions / activeSubscriptions) * 100
+   - Reference line at 3% (danger threshold) in red with "3% Danger" label
+   - Green area fill below the curve (emerald gradient matching project theme)
+   - Card wrapper with "Churn Rate Trend" title and description
+   - Proper tooltip formatting showing percentage
+   - Props: `{ snapshots: FinancialSnapshot[] }`
+
+3. **Financials Tab Update** (`financials.tsx`)
+   - Added SnapshotDetailModal integration with selectedSnapshot and modal open/close state
+   - Table rows are now clickable with cursor-pointer and hover:bg-muted/50 class
+   - Clicking a row opens the modal with that snapshot's data and previous snapshot for comparison
+   - Added Summary Stats Row above the chart (4 cards in a grid):
+     - Average MRR (DollarSign icon, emerald)
+     - Total New Trials (UserPlus icon, violet)
+     - Average Churn Rate (Flame icon, rose)
+     - Best Runway (Clock icon, emerald)
+   - Added ChurnRateChart between summary stats and the table
+   - Computed previous snapshot via useMemo for the modal
+   - Updated table description to indicate rows are clickable
+   - Staggered entrance animations for summary stat cards
+
+## Technical Details
+- All components use "use client" directive
+- Proper TypeScript typing throughout (FinancialSnapshot imported from hooks)
+- Code style matches existing project conventions (emerald color scheme, shadcn/ui, Framer Motion animations)
+- Lint passes clean
+- No console errors or runtime errors
+
+## QA Verification
+- Lint check passed with no errors
+- Dev server compiles successfully
+
+---
+Task ID: 10
+Agent: Feature Development
+Task: Enhance Briefs Tab with Markdown Rendering and Settings Page with new sections
+
+## Work Log
+
+### Task 1: Enhanced Briefs Tab (`briefs.tsx`)
+
+1. **Custom Markdown Renderer** (no external packages)
+   - `**bold**` → `<strong>bold</strong>`
+   - `*italic*` → `<em>italic</em>` (avoids matching inside strong tags)
+   - `- item` / `• item` → proper `<ul><li>` with bullet points
+   - `\n\n` → paragraph breaks via spacing divs
+   - Dollar amounts (`$62,500`) → highlighted with emerald background pill
+   - Positive percentages (`+4.6%`) → green color with up arrow icon
+   - Negative percentages (`-2.3%`) → red color with down arrow icon
+   - HTML-escaped input to prevent XSS
+   - Uses `dangerouslySetInnerHTML` for rendered output
+
+2. **Copy Brief Button**
+   - Added "Copy" ghost button next to each brief's header
+   - Uses `navigator.clipboard.writeText()` to copy `aiGeneratedSummary`
+   - Shows checkmark icon + "Copied" text for 2 seconds after copy
+   - `e.stopPropagation()` prevents collapsible toggle on click
+
+3. **Send Brief Button**
+   - Shows only for Draft briefs (status !== "sent")
+   - Emerald-colored ghost button with Send icon
+   - Clicks show toast "Brief sent!"
+   - `e.stopPropagation()` prevents collapsible toggle
+
+4. **Brief Metadata Display**
+   - Shows MRR value (formatted currency) and Runway (months) from `brief.snapshot`
+   - Uses DollarSign and Clock4 Lucide icons in emerald
+   - Positioned in the expanded content header above the markdown
+
+5. **Left Emerald Border Accent**
+   - Expanded brief content wrapped in `border-l-2 border-emerald-400/600 pl-4`
+   - Quote-block style visual separation for the rendered markdown
+
+6. **Performance Improvements**
+   - `sortedBriefs` wrapped in `useMemo` instead of computed on every render
+   - `handleCopy` and `handleSendBrief` wrapped in `useCallback`
+   - `renderMarkdown` is a pure function defined outside component
+
+### Task 2: Enhanced Settings Page (`settings.tsx`)
+
+1. **Sync Schedule Section** (new Card after Notifications)
+   - Calendar icon in header
+   - Three toggle buttons: Daily, Weekly, Monthly (emerald highlight for active)
+   - Next sync time estimate computed via `useMemo` based on selected frequency
+   - Shows formatted date/time in emerald info box (e.g., "Next sync: Monday at 9:00 AM")
+   - State tracked with `syncFrequency` (type: "daily" | "weekly" | "monthly")
+
+2. **API Configuration Section** (new Card after Sync Schedule)
+   - Code2 icon in header
+   - Read-only masked input fields:
+     - Stripe API Key: `sk_live_••••••••••••1234`
+     - Webhook URL: `https://api.runwayreport.com/webhook/••••`
+   - Lock icon next to each field label
+   - "Regenerate" button with RefreshCw icon next to each field
+   - Clicking Regenerate shows success toast with key name
+
+3. **Display Preferences Section** (new Card after Data Retention)
+   - Eye icon in header
+   - "Compact View" toggle (Switch) — UI-only, saves to state
+   - "Show Sparklines" toggle (Switch) — UI-only, saves to state (default: on)
+   - Currency selector (native `<select>`) with USD, EUR, GBP options
+   - All preferences tracked in local state
+
+4. **Subtle Card Animations**
+   - Each Card section wrapped in `motion.div` with `initial={{ opacity: 0, y: 12 }}` and `animate={{ opacity: 1, y: 0 }}`
+   - Staggered delays: 0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3 seconds
+   - Matches existing project animation style
+
+## QA Verification
+- Lint passes clean (zero errors)
+- Dev server compiles successfully with no errors
+- All existing functionality preserved
+- No new npm packages installed
+
+## Stage Summary
+- Briefs tab now renders markdown-style content with rich formatting
+- Copy and Send actions available on each brief
+- Settings page expanded with 3 new sections: Sync Schedule, API Configuration, Display Preferences
+- All new cards have staggered entrance animations
+- All changes use existing UI components, Lucide icons, and match emerald theme
+
+---
+Task ID: 11 (Cron Review Round 3)
+Agent: QA + Feature Development
+Task: QA testing, new features, styling improvements, layout fixes, and handover documentation
+
+## Current Project Status Assessment
+- App is stable with all 5 tabs working, zero console errors
+- 10 API routes operational, lint clean, all agent-browser QA passes
+- Previous rounds added Health Score, Cash Flow chart, MRR Breakdown, Alerts, Animated Counters, Sparklines, Weekly Comparison, Activity Timeline, Export CSV, Snapshot Detail Modal, Churn Rate Chart, NotificationCenter, PeriodSelector, UnitEconomics, enhanced Briefs (markdown rendering), enhanced Settings (Sync Schedule, API Config, Display Preferences)
+
+## QA Results
+- agent-browser tested all tabs: Dashboard, Financials, Briefs, Integrations, Settings
+- Snapshot Detail Modal tested — opens correctly on row click with rich drill-down view
+- Notifications popover tested — shows unread count, items with mark-all-read
+- Period Selector tested on Financials tab — 4W/8W/12W/All all functional
+- Dark mode tested and working
+- Mobile responsive view tested (bottom nav, layout)
+- No console errors or runtime errors
+- Lint passes clean
+
+## Bug Fixes
+1. **Layout Footer Sticky Fix**: Restructured the layout component so the footer is inside the main content area with `mt-auto`, ensuring it stays at the bottom of the viewport when content is short
+2. **Syntax Error Fix**: Missing closing `)` on ChurnRateChart conditional render in financials.tsx
+
+## New Features Added
+
+1. **Period Selector on Financials Tab**
+   - Integrated PeriodSelector component (4W/8W/12W/All) into the Financials tab
+   - Added `filteredSnapshots` useMemo that filters snapshots based on selected period
+   - Summary stats, churn chart, and table all respond to period selection
+   - Previous snapshot lookup for modal still uses full dataset (not filtered)
+
+2. **Quick Status Banner on Dashboard**
+   - Added gradient status banner below the page header
+   - Shows MRR growth status ("MRR is up X% this week") or default message
+   - Displays last updated date and current week number
+   - Emerald gradient with TrendingUp icon
+
+3. **Enhanced AI Brief Card on Dashboard**
+   - Glass-morphism effect with `backdrop-blur-sm`
+   - Larger decorative gradient accents (top-right and bottom-left)
+   - Glowing Sparkles icon with gradient background
+   - Left border accent on brief preview text (like a quote block)
+   - More visual depth and polish
+
+4. **Sidebar Pro Tip**
+   - Added contextual "Pro Tip" box in sidebar bottom section
+   - Emerald gradient background with border
+   - Guides users to click table rows for detailed views
+
+5. **Layout Structure Improvements**
+   - Footer moved inside main content area for proper sticky behavior
+   - Added `overflow-hidden` to flex container to prevent horizontal scroll
+   - Sidebar has improved gradient (from-muted/40 via-muted/20 to-muted/10)
+   - Main content area uses `flex-1 flex flex-col min-w-0` for better flex behavior
+
+## Styling Improvements
+- Dashboard header: Quick status banner with gradient, TrendingUp icon, week number
+- AI Brief card: Glass-morphism, dual gradient accents, glowing icon, left border accent
+- Sidebar: Pro tip box, improved gradient, better bottom section spacing
+- Footer: Now inside main content area with gradient background, stays at bottom
+- Financials: Period selector with emerald active state and spring animation
+
+## Component Inventory (Complete)
+Total dashboard components: 20
+- `activity-timeline.tsx` — Timeline of recent events and milestones
+- `cash-flow-chart.tsx` — Weekly inflow vs outflow waterfall chart
+- `charts.tsx` — MRR Trend, Subscription Activity, Runway Forecast charts
+- `churn-rate-chart.tsx` — Churn rate percentage trend with 3% danger line
+- `financial-alerts.tsx` — Dismissible alert cards for financial warnings
+- `financials.tsx` — Financial snapshots table with sorting, period filter, export
+- `health-score.tsx` — SVG circular gauge with A-F grading
+- `hooks.ts` — React Query hooks for all API endpoints
+- `integrations.tsx` — Integration cards with connect/sync actions
+- `kpi-cards.tsx` — 5 KPI cards with animated counters and sparklines
+- `layout.tsx` — Dashboard layout with sidebar, header, footer, mobile nav
+- `mrr-breakdown.tsx` — Donut chart showing Starter/Pro/Enterprise split
+- `notification-center.tsx` — Bell icon with popover notification list
+- `onboarding.tsx` — Welcome screen with demo data seeding
+- `overview.tsx` — Main dashboard overview with all charts and metrics
+- `period-selector.tsx` — Segmented 4W/8W/12W/All button group
+- `providers.tsx` — QueryClient + ThemeProvider wrapper
+- `settings.tsx` — Organization, notifications, sync, API, display, danger zone
+- `snapshot-detail-modal.tsx` — Rich drill-down modal for snapshot rows
+- `sparkline.tsx` — Mini SVG trend line for KPI cards
+- `unit-economics.tsx` — ARPU, CLV, CAC, LTV:CAC, payback, churn rate
+- `use-animated-counter.ts` — requestAnimationFrame-based number counter
+- `weekly-comparison.tsx` — 6-metric grid comparing current vs previous week
+- `briefs.tsx` — AI brief list with markdown rendering, copy, send
+
+## API Routes (Complete)
+Total: 10
+- `GET /api/dashboard` — KPI summary, trends, latest brief
+- `GET /api/snapshots` — All financial snapshots
+- `GET /api/briefs` — All weekly briefs with snapshot relation
+- `GET /api/integrations` — Integrations with masked tokens
+- `GET /api/organization` — Organization details
+- `GET /api/seed` — Seed demo data
+- `POST /api/cron/weekly-sync` — CRON_SECRET secured sync
+- `POST /api/ai/generate-brief` — AI brief generation with fallback
+- `GET /api/integrations/stripe/connect` — Stripe OAuth redirect
+- `GET /api/integrations/stripe/callback` — Stripe OAuth callback
+
+## Unresolved Issues / Risks
+- The animated counter hook uses `current` in dependency array which could cause re-renders (acceptable for MVP)
+- Activity timeline generates events client-side from data — could be improved with a dedicated activity_events table
+- No actual email sending for briefs (status "sent" is set during seed)
+- Integration connect buttons still show toast messages instead of real OAuth flow
+- No actual Stripe/Plaid API integration (simulated data only)
+- Settings changes are UI-only (not persisted to database)
+- Display Preferences (compact view, sparklines, currency) are not wired to actual behavior
+
+## Priority Recommendations for Next Phase
+1. **Persist Settings**: Wire Settings changes to the database via API endpoints
+2. **Real OAuth Flow**: Implement actual Stripe Connect OAuth flow with real API keys
+3. **Email Delivery**: Add Resend integration to actually send briefs via email
+4. **WebSocket Updates**: Add real-time sync status updates via Socket.io
+5. **Data Export**: Add PDF export for briefs alongside CSV export for financials
+6. **Custom Date Range**: Enhance period selector with custom date range picker
+7. **Multi-Org Support**: Add organization switching/creation capability

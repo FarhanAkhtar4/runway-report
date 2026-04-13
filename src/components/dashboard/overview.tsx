@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Sparkles } from "lucide-react";
+import { Sparkles, TrendingUp, Calendar } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useDashboard, useBriefs, useIntegrations } from "./hooks";
@@ -13,6 +13,8 @@ import { HealthScoreGauge, calculateHealthScore } from "./health-score";
 import { FinancialAlerts } from "./financial-alerts";
 import { WeeklyComparison } from "./weekly-comparison";
 import { ActivityTimeline } from "./activity-timeline";
+import { UnitEconomics } from "./unit-economics";
+import { format, parseISO } from "date-fns";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -98,16 +100,41 @@ export function Overview() {
       animate="show"
       className="space-y-6"
     >
-      {/* Page Header */}
-      <motion.div variants={itemVariants} className="flex items-start justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-          <p className="text-muted-foreground text-sm mt-1">
-            Financial overview for {data.organization.name}
-          </p>
+      {/* Page Header with Status Banner */}
+      <motion.div variants={itemVariants} className="space-y-4">
+        <div className="flex items-start justify-between">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
+            <p className="text-muted-foreground text-sm mt-1">
+              Financial overview for {data.organization.name}
+            </p>
+          </div>
+          <div className="hidden sm:block">
+            <HealthScoreGauge score={healthScore} />
+          </div>
         </div>
-        <div className="hidden sm:block">
-          <HealthScoreGauge score={healthScore} />
+
+        {/* Quick Status Banner */}
+        <div className="flex items-center gap-3 p-3 rounded-xl bg-gradient-to-r from-emerald-50 via-teal-50/50 to-transparent dark:from-emerald-950/30 dark:via-teal-950/20 dark:to-transparent border border-emerald-100/50 dark:border-emerald-900/30">
+          <div className="flex items-center justify-center size-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/50 shrink-0">
+            <TrendingUp className="size-4 text-emerald-600 dark:text-emerald-400" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-emerald-800 dark:text-emerald-300">
+              {mrrTrend && mrrTrend > 0
+                ? `MRR is up ${mrrTrend.toFixed(1)}% this week`
+                : "Financial data synced and up to date"}
+            </p>
+            <p className="text-xs text-emerald-600/70 dark:text-emerald-400/60">
+              {latestSnapshot
+                ? `Last updated: ${format(parseISO(latestSnapshot.date), "MMMM d, yyyy")}`
+                : "Awaiting first sync"}
+            </p>
+          </div>
+          <div className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Calendar className="size-3" />
+            <span>Week {latestSnapshot ? format(parseISO(latestSnapshot.date), "w") : "-"}</span>
+          </div>
         </div>
       </motion.div>
 
@@ -152,6 +179,11 @@ export function Overview() {
         </motion.div>
       </div>
 
+      {/* Unit Economics */}
+      <motion.div variants={itemVariants}>
+        <UnitEconomics latestSnapshot={latestSnapshot} />
+      </motion.div>
+
       {/* Runway Forecast + Activity Timeline Row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <motion.div variants={itemVariants} className="lg:col-span-2">
@@ -168,14 +200,18 @@ export function Overview() {
 
       {/* Latest AI Brief */}
       <motion.div variants={itemVariants}>
-        <Card className="border-emerald-200 dark:border-emerald-800 bg-gradient-to-br from-emerald-50/50 via-background to-teal-50/30 dark:from-emerald-950/20 dark:via-background dark:to-teal-950/10 overflow-hidden relative">
-          {/* Decorative accent */}
-          <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-emerald-100/40 dark:from-emerald-900/20 to-transparent rounded-bl-full pointer-events-none" />
-          <CardHeader>
+        <Card className="border-emerald-200 dark:border-emerald-800 bg-gradient-to-br from-emerald-50/50 via-background to-teal-50/30 dark:from-emerald-950/20 dark:via-background dark:to-teal-950/10 overflow-hidden relative backdrop-blur-sm">
+          {/* Decorative accents */}
+          <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl from-emerald-100/40 dark:from-emerald-900/20 to-transparent rounded-bl-full pointer-events-none" />
+          <div className="absolute bottom-0 left-0 w-24 h-24 bg-gradient-to-tr from-teal-100/30 dark:from-teal-900/10 to-transparent rounded-tr-full pointer-events-none" />
+          <CardHeader className="relative">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="flex items-center justify-center size-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/50">
-                  <Sparkles className="size-4 text-emerald-600 dark:text-emerald-400" />
+              <div className="flex items-center gap-3">
+                <div className="relative">
+                  <div className="absolute inset-0 bg-emerald-400/20 rounded-lg blur-md" />
+                  <div className="relative flex items-center justify-center size-9 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 shadow-lg shadow-emerald-200/40 dark:shadow-emerald-900/20">
+                    <Sparkles className="size-4 text-white" />
+                  </div>
                 </div>
                 <div>
                   <CardTitle className="text-base">Latest AI Brief</CardTitle>
@@ -200,11 +236,13 @@ export function Overview() {
               )}
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="relative">
             {briefPreview ? (
-              <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">
-                {briefPreview}
-              </p>
+              <div className="pl-4 border-l-2 border-emerald-300 dark:border-emerald-700">
+                <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">
+                  {briefPreview}
+                </p>
+              </div>
             ) : (
               <p className="text-sm text-muted-foreground">
                 No AI briefs have been generated yet. Generate one from the Briefs tab.

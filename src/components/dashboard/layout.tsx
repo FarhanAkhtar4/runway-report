@@ -21,7 +21,8 @@ import {
   TooltipContent,
   TooltipProvider,
 } from "@/components/ui/tooltip";
-import { useWeeklySync } from "./hooks";
+import { useWeeklySync, useDashboard, useBriefs } from "./hooks";
+import { NotificationCenter } from "./notification-center";
 import { toast } from "sonner";
 
 export type TabId = "dashboard" | "financials" | "briefs" | "integrations" | "settings";
@@ -55,6 +56,8 @@ export function DashboardLayout({
 }: DashboardLayoutProps) {
   const { theme, setTheme } = useTheme();
   const weeklySync = useWeeklySync();
+  const { data: dashboardData } = useDashboard();
+  const { data: briefsData } = useBriefs();
   const [syncing, setSyncing] = useState(false);
 
   const handleSync = async () => {
@@ -98,6 +101,12 @@ export function DashboardLayout({
             </div>
 
             <div className="flex items-center gap-2">
+              <NotificationCenter
+                latestSnapshot={dashboardData?.latestSnapshot ?? null}
+                previousSnapshot={dashboardData?.previousSnapshot ?? null}
+                briefs={briefsData}
+              />
+
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
@@ -147,9 +156,9 @@ export function DashboardLayout({
           </div>
         </header>
 
-      <div className="flex flex-1">
+      <div className="flex flex-1 overflow-hidden">
         {/* Sidebar — Desktop */}
-        <aside className="hidden md:flex w-56 flex-col border-r bg-gradient-to-b from-muted/40 to-muted/20">
+        <aside className="hidden md:flex w-56 flex-col border-r bg-gradient-to-b from-muted/40 via-muted/20 to-muted/10">
           <nav className="flex-1 p-3 space-y-1">
             {navItems.map((item) => (
               <motion.button
@@ -178,7 +187,8 @@ export function DashboardLayout({
             ))}
           </nav>
 
-          <div className="p-3 border-t">
+          {/* Sidebar Bottom Section */}
+          <div className="p-3 space-y-3 border-t">
             <div className="flex items-center gap-2 px-3 py-2">
               <div className="relative">
                 <div className="size-2 rounded-full bg-emerald-500" />
@@ -186,24 +196,41 @@ export function DashboardLayout({
               </div>
               <span className="text-xs text-muted-foreground">All systems live</span>
             </div>
+            <div className="px-3 py-2 rounded-lg bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-950/30 dark:to-teal-950/20 border border-emerald-100 dark:border-emerald-900/30">
+              <p className="text-[10px] font-medium text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">Pro Tip</p>
+              <p className="text-[11px] text-emerald-600 dark:text-emerald-500 mt-0.5">Click any table row for detailed snapshot view</p>
+            </div>
           </div>
         </aside>
 
-        {/* Main Content */}
-        <main className="flex-1 overflow-y-auto pb-20 md:pb-0">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2, ease: "easeOut" }}
-              className="p-4 sm:p-6 lg:p-8"
-            >
-              {children}
-            </motion.div>
-          </AnimatePresence>
-        </main>
+        {/* Main Content Area */}
+        <div className="flex-1 flex flex-col min-w-0">
+          <main className="flex-1 overflow-y-auto pb-20 md:pb-0">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeTab}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2, ease: "easeOut" }}
+                className="p-4 sm:p-6 lg:p-8"
+              >
+                {children}
+              </motion.div>
+            </AnimatePresence>
+          </main>
+
+          {/* Footer — Desktop (inside main area so sidebar doesn't push it) */}
+          <footer className="hidden md:block border-t py-3 px-6 text-center bg-gradient-to-r from-muted/30 via-muted/20 to-muted/30 mt-auto">
+            <p className="text-xs text-muted-foreground">
+              Powered by{" "}
+              <span className="font-semibold bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent">
+                Runway Report AI
+              </span>
+              {" · "}Your Fractional CFO Agent
+            </p>
+          </footer>
+        </div>
       </div>
 
       {/* Bottom Nav — Mobile */}
@@ -236,17 +263,6 @@ export function DashboardLayout({
           ))}
         </div>
       </nav>
-
-      {/* Footer */}
-      <footer className="hidden md:block border-t py-3 px-6 text-center bg-muted/20">
-        <p className="text-xs text-muted-foreground">
-          Powered by{" "}
-          <span className="font-semibold bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent">
-            Runway Report AI
-          </span>
-          {" · "}Your Fractional CFO Agent
-        </p>
-      </footer>
       </div>
     </TooltipProvider>
   );
