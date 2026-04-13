@@ -27,6 +27,7 @@ import {
 import { useSnapshots, type FinancialSnapshot } from "./hooks";
 import { SnapshotDetailModal } from "./snapshot-detail-modal";
 import { ChurnRateChart } from "./churn-rate-chart";
+import { MrrGrowthChart } from "./mrr-growth-chart";
 import { PeriodSelector, type PeriodValue } from "./period-selector";
 
 type SortKey = "date" | "mrr" | "activeSubscriptions" | "cashBalance" | "burnRateCalculated" | "runwayMonths";
@@ -286,6 +287,11 @@ export function Financials() {
       {/* Churn Rate Chart */}
       {filteredSnapshots && filteredSnapshots.length > 0 && (
         <ChurnRateChart snapshots={filteredSnapshots} />
+      )}
+
+      {/* MRR Growth Rate Chart */}
+      {filteredSnapshots && filteredSnapshots.length > 1 && (
+        <MrrGrowthChart snapshots={filteredSnapshots} />
       )}
 
       {/* Financial Snapshots Table */}

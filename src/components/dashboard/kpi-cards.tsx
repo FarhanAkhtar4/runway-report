@@ -202,7 +202,7 @@ export function KpiCards({
         return (
           <motion.div key={card.title} variants={itemVariants} whileHover={{ y: -2 }}>
             <Card
-              className={`relative overflow-hidden transition-all duration-200 hover:shadow-lg ${
+              className={`relative overflow-hidden transition-all duration-200 hover:shadow-lg metric-accent-top ${
                 isRunway
                   ? `${getRunwayBorder(runwayMonths)} shadow-md ${getRunwayGlow(runwayMonths)}`
                   : "hover:shadow-md"

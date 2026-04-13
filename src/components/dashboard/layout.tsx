@@ -267,14 +267,14 @@ export function DashboardLayout({
                 whileTap={{ scale: 0.98 }}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 relative ${
                   activeTab === item.id
-                    ? "bg-gradient-to-r from-emerald-600 to-emerald-500 text-white shadow-md shadow-emerald-200/50 dark:shadow-emerald-900/30"
+                    ? "sidebar-active-gradient text-white shadow-md"
                     : "text-muted-foreground hover:bg-accent hover:text-foreground"
                 }`}
               >
                 {activeTab === item.id && (
                   <motion.div
                     layoutId="sidebar-active"
-                    className="absolute inset-0 bg-gradient-to-r from-emerald-600 to-emerald-500 rounded-lg"
+                    className="absolute inset-0 sidebar-active-gradient rounded-lg"
                     transition={{ type: "spring", bounce: 0.2, duration: 0.4 }}
                   />
                 )}
@@ -313,7 +313,7 @@ export function DashboardLayout({
 
         {/* Main Content Area */}
         <div className="flex-1 flex flex-col min-w-0">
-          <main className="flex-1 overflow-y-auto pb-20 md:pb-0">
+          <main className="flex-1 overflow-y-auto pb-20 md:pb-0 dot-pattern">
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeTab}
@@ -329,20 +329,29 @@ export function DashboardLayout({
           </main>
 
           {/* Footer — Desktop (inside main area so sidebar doesn't push it) */}
-          <footer className="hidden md:block border-t py-3 px-6 text-center bg-gradient-to-r from-muted/30 via-muted/20 to-muted/30 mt-auto">
-            <p className="text-xs text-muted-foreground">
-              Powered by{" "}
-              <span className="font-semibold bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent">
-                Runway Report AI
-              </span>
-              {" · "}Your Fractional CFO Agent
-            </p>
+          <footer className="hidden md:block border-t py-3 px-6 bg-gradient-to-r from-muted/30 via-muted/20 to-muted/30 mt-auto">
+            <div className="flex items-center justify-between">
+              <p className="text-xs text-muted-foreground">
+                Powered by{" "}
+                <span className="font-semibold bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent">
+                  Runway Report AI
+                </span>
+                {" · "}Your Fractional CFO Agent
+              </p>
+              <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                <span className="flex items-center gap-1">
+                  <div className="size-1.5 rounded-full bg-emerald-500" />
+                  All systems operational
+                </span>
+                <span>v1.0</span>
+              </div>
+            </div>
           </footer>
         </div>
       </div>
 
       {/* Bottom Nav — Mobile */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t bg-background/95 backdrop-blur-xl safe-area-pb">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t mobile-nav-glass safe-area-pb">
         <div className="flex items-center justify-around h-16">
           {navItems.map((item) => (
             <button

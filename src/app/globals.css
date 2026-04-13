@@ -263,3 +263,150 @@ table tbody tr {
   outline-offset: 2px;
   border-radius: 4px;
 }
+
+/* ── Additional Styling Enhancements ──────────────────────────────── */
+
+/* Subtle dot pattern background for main content area */
+.dot-pattern {
+  background-image: radial-gradient(oklch(0.8 0 0 / 20%) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.dark .dot-pattern {
+  background-image: radial-gradient(oklch(1 0 0 / 4%) 1px, transparent 1px);
+}
+
+/* Floating animation for decorative elements */
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+/* Gradient text utility */
+.text-gradient {
+  background: linear-gradient(135deg, oklch(0.55 0.2 160), oklch(0.5 0.15 180));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Glass card effect */
+.glass-card {
+  background: oklch(1 0 0 / 60%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid oklch(1 0 0 / 20%);
+}
+
+.dark .glass-card {
+  background: oklch(0.2 0 0 / 60%);
+  border: 1px solid oklch(1 0 0 / 8%);
+}
+
+/* Metric card accent line */
+.metric-accent-top {
+  position: relative;
+}
+
+.metric-accent-top::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, oklch(0.55 0.2 160), oklch(0.5 0.15 180), transparent);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+/* Enhanced chart container styling */
+.chart-container [data-slot="card"] {
+  border: 1px solid oklch(0.922 0 0 / 60%);
+  background: linear-gradient(180deg, oklch(1 0 0) 0%, oklch(0.985 0 0) 100%);
+}
+
+.dark .chart-container [data-slot="card"] {
+  border: 1px solid oklch(1 0 0 / 6%);
+  background: linear-gradient(180deg, oklch(0.205 0 0) 0%, oklch(0.18 0 0) 100%);
+}
+
+/* Recharts active dot glow */
+.recharts-area-dot {
+  filter: drop-shadow(0 0 4px oklch(0.55 0.2 160 / 40%));
+}
+
+/* Badge pulse for urgent items */
+@keyframes badge-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+.badge-pulse {
+  animation: badge-pulse 2s ease-in-out infinite;
+}
+
+/* Smooth progress bar fill */
+[role="progressbar"] > div {
+  transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Sidebar active tab indicator gradient */
+.sidebar-active-gradient {
+  background: linear-gradient(135deg, oklch(0.55 0.2 160), oklch(0.48 0.18 170));
+  box-shadow: 0 2px 8px oklch(0.55 0.2 160 / 25%), inset 0 1px 0 oklch(1 0 0 / 20%);
+}
+
+/* Mobile bottom nav glass effect */
+.mobile-nav-glass {
+  background: oklch(1 0 0 / 92%);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+}
+
+.dark .mobile-nav-glass {
+  background: oklch(0.145 0 0 / 92%);
+}
+
+/* Interactive row highlight */
+.interactive-row {
+  transition: all 0.15s ease;
+}
+
+.interactive-row:hover {
+  background-color: oklch(0.97 0 0);
+  transform: translateX(2px);
+}
+
+.dark .interactive-row:hover {
+  background-color: oklch(0.269 0 0);
+}
+
+/* Subtle entrance animation */
+@keyframes slide-up-fade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-up {
+  animation: slide-up-fade 0.3s ease-out forwards;
+}
+
+/* KPI value counter flash */
+@keyframes counter-flash {
+  0% { color: oklch(0.55 0.2 160); }
+  100% { color: inherit; }
+}
+
+.counter-flash {
+  animation: counter-flash 0.8s ease-out;
+}

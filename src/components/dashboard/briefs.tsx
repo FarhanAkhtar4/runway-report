@@ -242,6 +242,28 @@ export function Briefs() {
         </Button>
       </div>
 
+      {/* Brief stats summary */}
+      {sortedBriefs.length > 0 && (
+        <div className="grid grid-cols-3 gap-3">
+          <div className="rounded-lg border bg-card p-3 text-center">
+            <p className="text-xl font-bold text-foreground">{sortedBriefs.length}</p>
+            <p className="text-xs text-muted-foreground">Total Briefs</p>
+          </div>
+          <div className="rounded-lg border bg-emerald-50/50 dark:bg-emerald-950/20 p-3 text-center">
+            <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400">
+              {sortedBriefs.filter((b) => b.status === "sent").length}
+            </p>
+            <p className="text-xs text-muted-foreground">Sent</p>
+          </div>
+          <div className="rounded-lg border bg-amber-50/50 dark:bg-amber-950/20 p-3 text-center">
+            <p className="text-xl font-bold text-amber-600 dark:text-amber-400">
+              {sortedBriefs.filter((b) => b.status === "draft").length}
+            </p>
+            <p className="text-xs text-muted-foreground">Drafts</p>
+          </div>
+        </div>
+      )}
+
       {sortedBriefs.length === 0 ? (
         <Card>
           <CardContent className="py-16 text-center">

@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { Sparkles, TrendingUp, Calendar } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { useDashboard, useBriefs, useIntegrations } from "./hooks";
+import { useDashboard, useBriefs, useIntegrations, useSnapshots } from "./hooks";
 import { KpiCards, KpiCardsSkeleton } from "./kpi-cards";
 import { MrrTrendChart, SubscriptionActivityChart, RunwayForecastChart, ChartSkeleton } from "./charts";
 import { CashFlowChart } from "./cash-flow-chart";
@@ -16,6 +16,11 @@ import { WeeklyComparison } from "./weekly-comparison";
 import { ActivityTimeline } from "./activity-timeline";
 import { UnitEconomics } from "./unit-economics";
 import { RevenueProjection } from "./revenue-projection";
+import { CfoInsights } from "./cfo-insights";
+import { GoalTracker } from "./goal-tracker";
+import { ReportSummary } from "./report-summary";
+import { PeriodComparison } from "./period-comparison";
+import { DataHealth } from "./data-health";
 import { format, parseISO } from "date-fns";
 
 const containerVariants = {
@@ -35,6 +40,7 @@ export function Overview() {
   const { data, isLoading, error } = useDashboard();
   const { data: briefsData } = useBriefs();
   const { data: integrationsData } = useIntegrations();
+  const { data: snapshotsData } = useSnapshots();
 
   if (error) {
     return (
@@ -169,10 +175,19 @@ export function Overview() {
         />
       </motion.div>
 
-      {/* Weekly Comparison */}
-      <motion.div variants={itemVariants}>
-        <WeeklyComparison latestSnapshot={latestSnapshot} previousSnapshot={previousSnapshot} />
-      </motion.div>
+      {/* CFO Insights + Weekly Comparison Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <motion.div variants={itemVariants}>
+          <CfoInsights
+            latestSnapshot={latestSnapshot}
+            previousSnapshot={previousSnapshot}
+            mrrTrend={mrrTrend}
+          />
+        </motion.div>
+        <motion.div variants={itemVariants}>
+          <WeeklyComparison latestSnapshot={latestSnapshot} previousSnapshot={previousSnapshot} />
+        </motion.div>
+      </div>
 
       {/* MRR Trend + MRR Breakdown Row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -199,27 +214,48 @@ export function Overview() {
         <CashBalanceChart snapshots={recentSnapshots} />
       </motion.div>
 
-      {/* Unit Economics */}
-      <motion.div variants={itemVariants}>
-        <UnitEconomics latestSnapshot={latestSnapshot} />
-      </motion.div>
+      {/* Unit Economics + Goal Tracker Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <motion.div variants={itemVariants}>
+          <UnitEconomics latestSnapshot={latestSnapshot} />
+        </motion.div>
+        <motion.div variants={itemVariants}>
+          <GoalTracker latestSnapshot={latestSnapshot} />
+        </motion.div>
+      </div>
 
       {/* Revenue Projection Calculator */}
       <motion.div variants={itemVariants}>
         <RevenueProjection latestSnapshot={latestSnapshot} />
       </motion.div>
 
-      {/* Runway Forecast + Activity Timeline Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <motion.div variants={itemVariants} className="lg:col-span-2">
-          <RunwayForecastChart snapshots={recentSnapshots} />
+      {/* Period Comparison + Report Summary Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <motion.div variants={itemVariants}>
+          <PeriodComparison snapshots={snapshotsData || []} />
         </motion.div>
         <motion.div variants={itemVariants}>
-          <ActivityTimeline
-            snapshots={recentSnapshots}
-            briefs={briefsData || []}
-            integrations={integrationsData || []}
+          <ReportSummary
+            latestSnapshot={latestSnapshot}
+            previousSnapshot={previousSnapshot}
+            latestBrief={latestBrief}
+            orgName={data.organization.name}
+            mrrTrend={mrrTrend}
           />
+        </motion.div>
+      </div>
+
+      {/* Data Health + Activity Timeline Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <motion.div variants={itemVariants}>
+          <DataHealth
+            snapshots={recentSnapshots}
+            integrations={integrationsData || []}
+            latestSnapshot={latestSnapshot}
+          />
+        </motion.div>
+        <motion.div variants={itemVariants} className="lg:col-span-2">
+          <RunwayForecastChart snapshots={recentSnapshots} />
         </motion.div>
       </div>
 

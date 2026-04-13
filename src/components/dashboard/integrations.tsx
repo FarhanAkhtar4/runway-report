@@ -148,12 +148,44 @@ export function Integrations() {
       transition={{ duration: 0.3 }}
       className="space-y-6"
     >
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Integrations</h1>
-        <p className="text-muted-foreground text-sm mt-1">
-          Connect your financial services to sync data automatically
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Integrations</h1>
+          <p className="text-muted-foreground text-sm mt-1">
+            Connect your financial services to sync data automatically
+          </p>
+        </div>
+        {integrations && integrations.length > 0 && (
+          <Badge variant="outline" className="gap-1.5">
+            <CheckCircle2 className="size-3 text-emerald-500" />
+            {integrations.length} connected
+          </Badge>
+        )}
       </div>
+
+      {/* Integration status summary */}
+      {integrations && integrations.length > 0 && (
+        <div className="grid grid-cols-3 gap-3">
+          <div className="rounded-lg border bg-emerald-50/50 dark:bg-emerald-950/20 p-3 text-center">
+            <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+              {integrations.filter((i) => i.status === "active").length}
+            </p>
+            <p className="text-xs text-muted-foreground">Active</p>
+          </div>
+          <div className="rounded-lg border bg-amber-50/50 dark:bg-amber-950/20 p-3 text-center">
+            <p className="text-2xl font-bold text-amber-600 dark:text-amber-400">
+              {integrations.filter((i) => i.status === "error").length}
+            </p>
+            <p className="text-xs text-muted-foreground">Errors</p>
+          </div>
+          <div className="rounded-lg border bg-rose-50/50 dark:bg-rose-950/20 p-3 text-center">
+            <p className="text-2xl font-bold text-rose-600 dark:text-rose-400">
+              {3 - integrations.length}
+            </p>
+            <p className="text-xs text-muted-foreground">Not Connected</p>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {/* Connected Integrations */}
@@ -168,7 +200,7 @@ export function Integrations() {
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.2 }}
             >
-              <Card className="overflow-hidden">
+              <Card className="overflow-hidden transition-shadow hover:shadow-md">
                 <CardContent className="p-6">
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex items-center gap-3">
@@ -186,14 +218,26 @@ export function Integrations() {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between mb-4">
-                    {getStatusBadge(integration.status)}
+                  {/* Connection details */}
+                  <div className="mb-4 p-2.5 rounded-lg bg-muted/50 space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-muted-foreground">Status</span>
+                      {getStatusBadge(integration.status)}
+                    </div>
                     {integration.lastSyncedAt && (
-                      <span className="text-xs text-muted-foreground">
-                        Last synced{" "}
-                        {format(parseISO(integration.lastSyncedAt), "MMM d, h:mm a")}
-                      </span>
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground">Last synced</span>
+                        <span className="text-foreground font-medium">
+                          {format(parseISO(integration.lastSyncedAt), "MMM d, h:mm a")}
+                        </span>
+                      </div>
                     )}
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-muted-foreground">Account</span>
+                      <span className="text-foreground font-mono text-[11px]">
+                        ••••{integration.encryptedAccessToken.slice(-4)}
+                      </span>
+                    </div>
                   </div>
 
                   <Button
