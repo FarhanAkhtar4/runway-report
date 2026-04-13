@@ -1,0 +1,92 @@
+// Runway Report - Fractional CFO AI Agent
+// Database Schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// RLS Policy: Users can only access organizations they belong to
+model Organization {
+  id               String    @id @default(uuid())
+  name             String
+  stripeCustomerId String?   // Stripe customer ID for billing
+  createdAt        DateTime  @default(now())
+
+  // Relations
+  integrations        Integration[]
+  financialSnapshots  FinancialSnapshot[]
+  weeklyBriefs        WeeklyBrief[]
+
+  @@index([stripeCustomerId])
+  @@map("organizations")
+}
+
+/// RLS Policy: Org members can only see their org's integrations
+/// SECURITY: encrypted_access_token MUST use Supabase Vault or equivalent encryption
+/// NEVER store raw API keys in this field
+model Integration {
+  id                   String    @id @default(uuid())
+  orgId                String    @map("org_id")
+  provider             String    // 'stripe', 'plaid', 'mercury' (MVP: 'stripe' only)
+  encryptedAccessToken String    @map("encrypted_access_token") // Store encrypted via Supabase Vault
+  metadata             String    @default("{}") // JSON: store stripe_account_id, plaid_item_id, etc.
+  status               String    @default("active") // 'active', 'error', 'disconnected'
+  lastSyncedAt         DateTime? @map("last_synced_at")
+
+  // Relations
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@index([provider])
+  @@index([status])
+  @@map("integrations")
+}
+
+/// RLS Policy: Org members can only see their org's financial data
+model FinancialSnapshot {
+  id                   String   @id @default(uuid())
+  orgId                String   @map("org_id")
+  date                 String   // Week ending date (ISO format: YYYY-MM-DD)
+  mrr                  Float    @default(0) // Monthly Recurring Revenue
+  activeSubscriptions  Int      @default(0) // Count of active subscriptions
+  churnedSubscriptions Int      @default(0) // Count of canceled subscriptions this week
+  newTrials            Int      @default(0) // Count of new trials this week
+  cashBalance          Float    @default(0) // From Plaid/Brex (simulated in MVP)
+  burnRateCalculated   Float    @default(0) // Cash flow out / month
+  runwayMonths         Float    @default(0) // Cash balance / burn rate
+  rawData              String   @default("{}") // JSON: Full Stripe API response snapshot for debugging
+
+  // Relations
+  organization Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  weeklyBriefs WeeklyBrief[]
+
+  @@index([orgId])
+  @@index([date])
+  @@unique([orgId, date])
+  @@map("financial_snapshots")
+}
+
+/// RLS Policy: Org members can only see their org's briefs
+model WeeklyBrief {
+  id                 String    @id @default(uuid())
+  orgId              String    @map("org_id")
+  snapshotId         String    @map("snapshot_id") // Links to the financial snapshot it's based on
+  aiGeneratedSummary String    @default("") @map("ai_generated_summary") // The natural language email body
+  status             String    @default("draft") // 'draft', 'sent'
+  sentAt             DateTime? @map("sent_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+
+  // Relations
+  organization Organization        @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  snapshot     FinancialSnapshot   @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@index([snapshotId])
+  @@index([status])
+  @@map("weekly_briefs")
+}
