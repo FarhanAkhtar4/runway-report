@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutDashboard,
@@ -12,6 +12,7 @@ import {
   Moon,
   Sun,
   Plane,
+  Search,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
@@ -21,8 +22,10 @@ import {
   TooltipContent,
   TooltipProvider,
 } from "@/components/ui/tooltip";
-import { useWeeklySync, useDashboard, useBriefs } from "./hooks";
+import { Badge } from "@/components/ui/badge";
+import { useWeeklySync, useDashboard, useBriefs, useSnapshots, useIntegrations } from "./hooks";
 import { NotificationCenter } from "./notification-center";
+import { CommandPalette } from "./command-palette";
 import { toast } from "sonner";
 
 export type TabId = "dashboard" | "financials" | "briefs" | "integrations" | "settings";
@@ -31,6 +34,7 @@ interface NavItem {
   id: TabId;
   label: string;
   icon: React.ReactNode;
+  badge?: number;
 }
 
 const navItems: NavItem[] = [
@@ -58,7 +62,22 @@ export function DashboardLayout({
   const weeklySync = useWeeklySync();
   const { data: dashboardData } = useDashboard();
   const { data: briefsData } = useBriefs();
+  const { data: snapshotsData } = useSnapshots();
+  const { data: integrationsData } = useIntegrations();
+
+  // Compute badge counts
+  const draftBriefsCount = briefsData?.filter((b) => b.status === "draft").length ?? 0;
+  const disconnectedCount = integrationsData ? 3 - integrationsData.length : 3; // 3 total providers
+
+  const navItemsWithBadges: NavItem[] = [
+    { id: "dashboard", label: "Dashboard", icon: <LayoutDashboard className="size-4" /> },
+    { id: "financials", label: "Financials", icon: <DollarSign className="size-4" /> },
+    { id: "briefs", label: "Briefs", icon: <FileText className="size-4" />, badge: draftBriefsCount || undefined },
+    { id: "integrations", label: "Integrations", icon: <Plug className="size-4" />, badge: disconnectedCount || undefined },
+    { id: "settings", label: "Settings", icon: <Settings className="size-4" /> },
+  ];
   const [syncing, setSyncing] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
 
   const handleSync = async () => {
     setSyncing(true);
@@ -71,6 +90,58 @@ export function DashboardLayout({
       setSyncing(false);
     }
   };
+
+  const handleGenerateBrief = useCallback(() => {
+    // Trigger brief generation — the Briefs tab handles this via its own hook
+    onTabChange("briefs");
+    toast.info("Generate a brief from the Briefs tab");
+  }, [onTabChange]);
+
+  const handleExportCSV = useCallback(() => {
+    if (!snapshotsData || snapshotsData.length === 0) {
+      toast.error("No data to export");
+      return;
+    }
+    const headers = ["Date", "MRR", "Active Subscriptions", "New Trials", "Churned", "Cash Balance", "Burn Rate", "Runway (months)"];
+    const rows = snapshotsData
+      .slice()
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map((s) => [
+        s.date,
+        s.mrr.toFixed(2),
+        s.activeSubscriptions.toString(),
+        s.newTrials.toString(),
+        s.churnedSubscriptions.toString(),
+        s.cashBalance.toFixed(2),
+        s.burnRateCalculated.toFixed(2),
+        s.runwayMonths.toFixed(1),
+      ]);
+    const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `runway-report-financials-${new Date().toISOString().split("T")[0]}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast.success("CSV exported successfully");
+  }, [snapshotsData]);
+
+  const handleToggleTheme = useCallback(() => {
+    setTheme(theme === "dark" ? "light" : "dark");
+  }, [theme, setTheme]);
+
+  // ── Keyboard listener for Cmd+K / Ctrl+K ─────────────────────────
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+        e.preventDefault();
+        setCommandOpen((prev) => !prev);
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   return (
     <TooltipProvider delayDuration={300}>
@@ -101,6 +172,34 @@ export function DashboardLayout({
             </div>
 
             <div className="flex items-center gap-2">
+              {/* Command Palette Trigger Hint */}
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    onClick={() => setCommandOpen(true)}
+                    className="hidden sm:flex items-center gap-2 h-9 px-3 rounded-lg border bg-muted/50 text-muted-foreground text-sm hover:bg-muted transition-colors"
+                  >
+                    <Search className="size-3.5" />
+                    <span className="text-xs">Search</span>
+                    <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
+                      <span className="text-xs">⌘</span>K
+                    </kbd>
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>Open command palette</TooltipContent>
+              </Tooltip>
+
+              {/* Mobile trigger */}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="sm:hidden size-9 hover:bg-accent"
+                onClick={() => setCommandOpen(true)}
+              >
+                <Search className="size-4" />
+                <span className="sr-only">Open command palette</span>
+              </Button>
+
               <NotificationCenter
                 latestSnapshot={dashboardData?.latestSnapshot ?? null}
                 previousSnapshot={dashboardData?.previousSnapshot ?? null}
@@ -112,7 +211,7 @@ export function DashboardLayout({
                   <Button
                     variant="ghost"
                     size="icon"
-                    onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+                    onClick={handleToggleTheme}
                     className="size-9 hover:bg-accent"
                   >
                     <AnimatePresence mode="wait" initial={false}>
@@ -160,7 +259,7 @@ export function DashboardLayout({
         {/* Sidebar — Desktop */}
         <aside className="hidden md:flex w-56 flex-col border-r bg-gradient-to-b from-muted/40 via-muted/20 to-muted/10">
           <nav className="flex-1 p-3 space-y-1">
-            {navItems.map((item) => (
+            {navItemsWithBadges.map((item) => (
               <motion.button
                 key={item.id}
                 onClick={() => onTabChange(item.id)}
@@ -183,6 +282,15 @@ export function DashboardLayout({
                   {item.icon}
                   {item.label}
                 </span>
+                {item.badge && item.badge > 0 && (
+                  <span className={`relative z-10 ml-auto inline-flex items-center justify-center size-5 rounded-full text-[10px] font-bold ${
+                    activeTab === item.id
+                      ? "bg-white/20 text-white"
+                      : "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300"
+                  }`}>
+                    {item.badge}
+                  </span>
+                )}
               </motion.button>
             ))}
           </nav>
@@ -198,7 +306,7 @@ export function DashboardLayout({
             </div>
             <div className="px-3 py-2 rounded-lg bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-950/30 dark:to-teal-950/20 border border-emerald-100 dark:border-emerald-900/30">
               <p className="text-[10px] font-medium text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">Pro Tip</p>
-              <p className="text-[11px] text-emerald-600 dark:text-emerald-500 mt-0.5">Click any table row for detailed snapshot view</p>
+              <p className="text-[11px] text-emerald-600 dark:text-emerald-500 mt-0.5">Press <kbd className="font-mono text-[10px] px-0.5 py-px rounded bg-emerald-100 dark:bg-emerald-900/50">⌘K</kbd> to open command palette</p>
             </div>
           </div>
         </aside>
@@ -264,6 +372,17 @@ export function DashboardLayout({
         </div>
       </nav>
       </div>
+
+      {/* Command Palette */}
+      <CommandPalette
+        open={commandOpen}
+        onOpenChange={setCommandOpen}
+        onTabChange={onTabChange}
+        onSync={handleSync}
+        onGenerateBrief={handleGenerateBrief}
+        onExportCSV={handleExportCSV}
+        onToggleTheme={handleToggleTheme}
+      />
     </TooltipProvider>
   );
 }

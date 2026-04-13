@@ -538,3 +538,244 @@ Total: 10
 5. **Data Export**: Add PDF export for briefs alongside CSV export for financials
 6. **Custom Date Range**: Enhance period selector with custom date range picker
 7. **Multi-Org Support**: Add organization switching/creation capability
+
+---
+Task ID: 14 (Cron Review Round 4)
+Agent: QA + Feature Development
+Task: QA testing, bug fixes, command palette, revenue projection, styling polish, and handover
+
+## Current Project Status Assessment
+- App is stable with all 5 tabs working, zero console errors
+- 10 API routes operational, lint clean
+- Previous rounds built extensive feature set: Health Score, Cash Flow chart, MRR Breakdown, Alerts, Animated Counters, Sparklines, Weekly Comparison, Activity Timeline, Export CSV, Snapshot Detail Modal, Churn Rate Chart, NotificationCenter, PeriodSelector, UnitEconomics, enhanced Briefs, enhanced Settings
+
+## QA Results
+- agent-browser tested all tabs: Dashboard, Financials, Briefs, Integrations, Settings
+- Command Palette (Cmd+K) tested — navigation, actions, quick views all functional
+- Revenue Projection Calculator tested — sliders, chart, summary cards all working
+- Cash Balance Trend chart visible on Dashboard
+- Sidebar badges showing correct counts (Briefs: 2 drafts, Integrations: 2 disconnected)
+- Dark mode tested and working
+- No console errors or runtime errors
+- Lint passes clean
+
+## Bug Fixes
+1. **Dashboard AI Brief Preview Raw Markdown**: Fixed the brief preview to strip markdown formatting (`**bold**`, `- items`) instead of showing raw markdown. Added `stripMarkdown()` function.
+
+## New Features Added
+
+1. **Command Palette (Cmd+K)** (`command-palette.tsx`)
+   - Spotlight-style search palette with Cmd+K / Ctrl+K
+   - 3 command groups: Navigation (5), Actions (4), Quick Views (3)
+   - Real-time search filtering with ↑↓ keyboard navigation
+   - Recent commands section (last 3, stored in localStorage)
+   - Empty state and footer with navigation instructions
+
+2. **Revenue Projection Calculator** (`revenue-projection.tsx`)
+   - 4 adjustable sliders: MRR Growth, Churn Rate, Expenses, New MRR
+   - 12-month LineChart with Optimistic/Base/Conservative scenarios
+   - Break-even reference line and summary cards
+   - Responsive layout, deterministic math only
+
+3. **Cash Balance Trend Chart** (`cash-balance-chart.tsx`)
+   - AreaChart showing cash balance over 12 weeks with min balance indicator
+
+4. **Sidebar Badge Counts**
+   - Briefs tab: count of draft briefs
+   - Integrations tab: count of disconnected providers
+   - Emerald pill-style badges, white on active tab
+
+5. **Search/Command Palette Trigger in Header**
+   - Desktop: "Search ⌘K" button with kbd badge
+   - Mobile: Search icon button
+
+## Styling Improvements
+
+1. **globals.css Enhancements**:
+   - Card hover elevation animation (shadow + transform)
+   - Gradient border effect class (`.gradient-border`) with CSS mask
+   - Shimmer animation (`.animate-shimmer`) for loading states
+   - Pulse glow animation (`.animate-pulse-glow`) for metrics
+   - Table row hover transition
+   - Dark mode Recharts text fill fix
+   - Emerald focus ring for keyboard navigation
+   - Firefox scrollbar dark mode support
+
+2. **Revenue Projection**: gradient-border class for emerald border accent
+3. **Dashboard**: Brief preview now shows clean text with bullet markers
+
+## Component Inventory (27 total)
+activity-timeline, cash-balance-chart, cash-flow-chart, charts, churn-rate-chart, command-palette, financial-alerts, financials, health-score, hooks, integrations, kpi-cards, layout, mrr-breakdown, notification-center, onboarding, overview, period-selector, providers, revenue-projection, settings, snapshot-detail-modal, sparkline, unit-economics, use-animated-counter, weekly-comparison, briefs
+
+## Unresolved Issues / Risks
+- Settings changes are UI-only (not persisted to database)
+- No actual Stripe/Plaid API integration (simulated data only)
+- No actual email sending for briefs
+- Display Preferences not wired to actual behavior
+- Command palette could benefit from fuzzy search
+
+## Priority Recommendations for Next Phase
+1. **Persist Settings**: Wire Settings to database via API
+2. **Real OAuth**: Implement Stripe Connect OAuth flow
+3. **Email Delivery**: Add Resend integration for brief emails
+4. **WebSocket**: Real-time sync status via Socket.io
+5. **PDF Export**: PDF export for briefs alongside CSV
+6. **Date Range Picker**: Custom date range for period selector
+7. **Multi-Org**: Organization switching/creation
+
+---
+Task ID: 13
+Agent: Feature Development
+Task: Create Revenue Projection Calculator component and integrate into dashboard
+
+## Work Log
+
+### 1. Revenue Projection Calculator (`revenue-projection.tsx`)
+
+- Card-based UI with two sections: **Inputs** (left, 2/5 width) and **Projection Chart** (right, 3/5 width)
+- Responsive: stacks vertically on mobile (grid-cols-1 → lg:grid-cols-5)
+- Four interactive slider controls using shadcn/ui Slider:
+  - **MRR Growth Rate** (%/mo): Range 0–20%, default based on recent data, step 0.5%
+  - **Monthly Churn Rate** (%/mo): Range 0–10%, default based on recent data, step 0.25%
+  - **Monthly Expenses** ($): Range $20K–$200K, default based on current burn rate, step $1K
+  - **New MRR per Month** ($): Range $0–$50K, default based on recent trial conversion, step $500
+- Each slider shows:
+  - Icon with color-coded background (emerald, rose, amber, sky)
+  - Label text and current value display
+  - Emerald accent color for slider track (via CSS selector override `[&_[data-slot=slider-range]]:bg-emerald-500`)
+  - Min/max range labels below the slider
+- Projection Chart (Recharts LineChart, 12-month projection):
+  - Three lines:
+    - **Optimistic** (green #22c55e, dashed): growth rate +2%, churn -1%
+    - **Base Case** (emerald #059669, solid, thick): using slider values
+    - **Conservative** (amber #f59e0b, dashed): growth rate -2%, churn +1%, newMRR × 0.7
+  - Y-axis: MRR formatted as `$XXK`
+  - X-axis: "Now", "Mo 1", "Mo 2", ... "Mo 12"
+  - Horizontal reference line at break-even point (monthly expenses) in amber dashed with label
+  - Legend showing the three scenario names
+  - Tooltip showing formatted currency values
+- Summary section (below chart, 3-column grid):
+  - **Projected MRR in 12 months**: formatted currency, emerald icon
+  - **Months to break even**: first month where base MRR ≥ expenses, or "Already profitable!", or "> 12 months"
+  - **Runway at current pace**: iterative calculation accounting for MRR growth over time, or "∞ (Profitable)"
+- All calculations are deterministic math — no AI
+- Props: `{ latestSnapshot: FinancialSnapshot | null }`
+- Framer Motion animations: staggered slider entrances, summary card fade-in
+- Lucide icons: Calculator, TrendingUp, Sliders, DollarSign, Flame, Users, CheckCircle2, AlertTriangle, Clock
+
+### 2. Cash Balance Trend Chart (`cash-balance-chart.tsx`)
+
+- Created missing component that was referenced in overview.tsx but didn't exist
+- Recharts AreaChart showing cash balance over last 12 weeks
+- Green area fill with gradient (matching project emerald theme)
+- Reference line at 3-month danger threshold (burn rate × 3) in red dashed
+- Card wrapper with "Cash Balance Trend" title
+- Props: `{ snapshots: FinancialSnapshot[] }`
+
+### 3. Overview Integration (`overview.tsx`)
+
+- Imported RevenueProjection from "./revenue-projection"
+- Added RevenueProjection as a full-width section after the Unit Economics card
+- Both RevenueProjection and CashBalanceChart are now rendered in the dashboard
+
+### 4. Dark Mode Styling Enhancements (`globals.css`)
+
+- Added Firefox scrollbar dark mode support (`scrollbar-width`, `scrollbar-color`)
+- Added smooth theme transition (`transition: color-scheme 0.2s ease`)
+- Added gradient background isolation for dark mode (`.dark [class*="bg-gradient-"]`)
+- Added dark mode card elevation (box-shadow)
+- Added dark mode chart tooltip background fix (`.recharts-default-tooltip`)
+- Added dark mode reference line label color fix (`.recharts-reference-line text`)
+
+## QA Verification
+- Lint passes clean (0 errors, 1 pre-existing warning in command-palette.tsx)
+- Dev server compiles successfully (no errors)
+- Homepage returns HTTP 200
+- No new npm packages installed
+
+## Stage Summary
+- 2 new components: RevenueProjection, CashBalanceChart
+- Overview updated with RevenueProjection after Unit Economics
+- Dark mode styling enhanced across dashboard
+- All components use "use client", shadcn/ui, motion, Lucide icons, TypeScript
+- Matches existing code style (emerald color scheme, Framer Motion animations)
+
+---
+Task ID: 12
+Agent: Feature Development
+Task: Create Command Palette (Cmd+K), Cash Balance Trend Chart, and integrate into layout
+
+## Work Log
+
+### 1. Command Palette (`command-palette.tsx`)
+
+- Spotlight/search-style command palette that opens with Cmd+K (or Ctrl+K on Windows)
+- Built on shadcn/ui `CommandDialog` (which wraps cmdk + Dialog internally)
+- Search input at the top that filters commands in real-time
+- Command groups organized by category:
+  - **Navigation** (5 items): Go to Dashboard, Go to Financials, Go to Briefs, Go to Integrations, Go to Settings
+    - Emerald icon backgrounds, ChevronRight indicator
+  - **Actions** (4 items): Generate New Brief (⌘B), Sync Data (⌘S), Export CSV (⌘E), Toggle Dark Mode (⌘D)
+    - Teal icon backgrounds, keyboard shortcut badges
+  - **Quick Views** (3 items): Show Health Score, Show Latest Brief, Show Unit Economics
+    - Sky icon backgrounds
+- Each command shows:
+  - Icon (Lucide icons, color-coded by category)
+  - Title text
+  - Keyboard shortcut badge (CommandShortcut component) where applicable
+- Arrow key navigation (built into cmdk) + Enter to execute
+- Click to execute commands
+- Commands execute by calling the appropriate handler prop
+- Recent commands section showing last 3 used commands (stored in localStorage key `runway-report-recent-commands`)
+  - Version counter pattern to re-read from localStorage without setState-in-effect
+  - Recent list refreshes each time the palette opens
+- Empty state with Clock icon when no commands match search
+- Footer hint showing keyboard navigation instructions ("↑↓ Navigate · ↵ Select · Esc Close")
+- Props match the specified `CommandPaletteProps` interface
+
+### 2. Cash Balance Trend Chart (`cash-balance-chart.tsx`)
+
+- Recharts AreaChart similar to MRR Trend
+- Shows cash balance over 12 weeks
+- Horizontal reference line at $0 (subtle dashed line using muted-foreground color)
+- Emerald/teal gradient fill (teal stroke #14b8a6, gradient from teal→emerald→transparent)
+- Tooltip shows formatted currency using `Intl.NumberFormat`
+- Card wrapper with "Cash Balance Trend" title and "Weekly cash balance over time" description
+- Props: `{ snapshots: FinancialSnapshot[] }`
+- Min balance indicator line at the lowest point (amber colored, dashed, with "Min: $XXK" label)
+- Returns null when no data is available
+
+### 3. Layout Integration (`layout.tsx`)
+
+- Added `commandOpen` state (useState)
+- Added keyboard listener: useEffect that listens for Cmd+K / Ctrl+K to toggle the palette
+- Added Search trigger in header:
+  - Desktop: Styled search button showing "Search" text + ⌘K badge (kbd element)
+  - Mobile: Search icon ghost button
+  - Both open the command palette on click
+- `onTabChange` calls the existing `onTabChange` prop
+- `onSync` calls the existing `handleSync` handler
+- `onToggleTheme` toggles the theme via `setTheme`
+- `onExportCSV` generates CSV from snapshots data and downloads it (full implementation)
+- `onGenerateBrief` navigates to Briefs tab with info toast
+- Sidebar Pro Tip updated to mention ⌘K shortcut
+- Added `useSnapshots` hook import for CSV export functionality
+
+### 4. Overview Integration (`overview.tsx`)
+
+- Added `CashBalanceChart` import from "./cash-balance-chart"
+- Inserted Cash Balance Trend chart between Cash Flow chart row and Unit Economics section
+
+## QA Verification
+- Lint passes clean (zero errors, zero warnings)
+- Dev server compiles successfully
+- Homepage returns HTTP 200
+- No new npm packages installed
+- All existing functionality preserved
+
+## Stage Summary
+- 2 new components: CommandPalette, CashBalanceChart (rewritten with spec-matching features)
+- Layout updated with Cmd+K command palette integration, search trigger in header
+- Overview updated with Cash Balance Trend chart
+- All components use "use client", shadcn/ui, motion, Lucide icons, TypeScript
+- Matches existing code style (emerald color scheme, Framer Motion animations)

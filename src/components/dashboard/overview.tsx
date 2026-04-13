@@ -8,12 +8,14 @@ import { useDashboard, useBriefs, useIntegrations } from "./hooks";
 import { KpiCards, KpiCardsSkeleton } from "./kpi-cards";
 import { MrrTrendChart, SubscriptionActivityChart, RunwayForecastChart, ChartSkeleton } from "./charts";
 import { CashFlowChart } from "./cash-flow-chart";
+import { CashBalanceChart } from "./cash-balance-chart";
 import { MrrBreakdown } from "./mrr-breakdown";
 import { HealthScoreGauge, calculateHealthScore } from "./health-score";
 import { FinancialAlerts } from "./financial-alerts";
 import { WeeklyComparison } from "./weekly-comparison";
 import { ActivityTimeline } from "./activity-timeline";
 import { UnitEconomics } from "./unit-economics";
+import { RevenueProjection } from "./revenue-projection";
 import { format, parseISO } from "date-fns";
 
 const containerVariants = {
@@ -87,10 +89,23 @@ export function Overview() {
     burnRate: latestSnapshot.burnRateCalculated,
   });
 
+  // Strip markdown for clean preview text
+  const stripMarkdown = (text: string) => {
+    return text
+      .replace(/\*\*(.*?)\*\*/g, "$1") // bold
+      .replace(/\*(.*?)\*/g, "$1") // italic
+      .replace(/^[-•]\s+/gm, "• ") // list items
+      .replace(/^\d+\.\s+/gm, "") // numbered lists
+      .replace(/\n{2,}/g, "\n\n") // multiple newlines
+      .trim();
+  };
+
   const briefPreview = latestBrief?.aiGeneratedSummary
-    ? latestBrief.aiGeneratedSummary.length > 200
-      ? latestBrief.aiGeneratedSummary.slice(0, 200) + "..."
-      : latestBrief.aiGeneratedSummary
+    ? stripMarkdown(
+        latestBrief.aiGeneratedSummary.length > 250
+          ? latestBrief.aiGeneratedSummary.slice(0, 250) + "..."
+          : latestBrief.aiGeneratedSummary
+      )
     : null;
 
   return (
@@ -179,9 +194,19 @@ export function Overview() {
         </motion.div>
       </div>
 
+      {/* Cash Balance Trend */}
+      <motion.div variants={itemVariants}>
+        <CashBalanceChart snapshots={recentSnapshots} />
+      </motion.div>
+
       {/* Unit Economics */}
       <motion.div variants={itemVariants}>
         <UnitEconomics latestSnapshot={latestSnapshot} />
+      </motion.div>
+
+      {/* Revenue Projection Calculator */}
+      <motion.div variants={itemVariants}>
+        <RevenueProjection latestSnapshot={latestSnapshot} />
       </motion.div>
 
       {/* Runway Forecast + Activity Timeline Row */}
