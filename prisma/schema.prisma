@@ -21,6 +21,7 @@ model Organization {
   integrations        Integration[]
   financialSnapshots  FinancialSnapshot[]
   weeklyBriefs        WeeklyBrief[]
+  settings            Settings?
 
   @@index([stripeCustomerId])
   @@map("organizations")
@@ -89,4 +90,35 @@ model WeeklyBrief {
   @@index([snapshotId])
   @@index([status])
   @@map("weekly_briefs")
+}
+
+model Settings {
+  id          String   @id @default(cuid())
+  orgId       String   @map("org_id")
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  // Organization
+  orgName     String   @default("My Organization") @map("org_name")
+
+  // Notifications
+  weeklyBrief    Boolean @default(true) @map("weekly_brief")
+  runwayAlerts   Boolean @default(true) @map("runway_alerts")
+  syncComplete   Boolean @default(false) @map("sync_complete")
+
+  // Sync
+  syncFrequency  String  @default("weekly") @map("sync_frequency") // daily, weekly, monthly
+
+  // Display
+  compactView    Boolean @default(false) @map("compact_view")
+  showSparklines Boolean @default(true) @map("show_sparklines")
+  currency       String  @default("USD") @map("currency")
+
+  // Data Retention
+  retentionDays  Int     @default(90) @map("retention_days")
+
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@unique([orgId])
+  @@map("settings")
 }

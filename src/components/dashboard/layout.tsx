@@ -13,6 +13,9 @@ import {
   Sun,
   Plane,
   Search,
+  Sparkles,
+  Zap,
+  Lightbulb,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
@@ -147,7 +150,7 @@ export function DashboardLayout({
     <TooltipProvider delayDuration={300}>
       <div className="min-h-screen flex flex-col bg-background">
         {/* Top Bar */}
-        <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60">
+        <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60 header-shadow">
           <div className="flex items-center justify-between h-14 px-4 sm:px-6">
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2">
@@ -162,26 +165,25 @@ export function DashboardLayout({
                   <span className="text-foreground">Report</span>
                 </span>
               </div>
-              <div className="hidden md:flex items-center gap-2 text-sm text-muted-foreground">
-                <span className="text-border">|</span>
-                <span className="flex items-center gap-1.5">
-                  <div className="size-1.5 rounded-full bg-emerald-500" />
+              <div className="hidden md:flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium bg-muted/50 text-muted-foreground">
+                  <div className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   {orgName}
                 </span>
               </div>
             </div>
 
             <div className="flex items-center gap-2">
-              {/* Command Palette Trigger Hint */}
+              {/* Command Palette Trigger — styled as search bar */}
               <Tooltip>
                 <TooltipTrigger asChild>
                   <button
                     onClick={() => setCommandOpen(true)}
-                    className="hidden sm:flex items-center gap-2 h-9 px-3 rounded-lg border bg-muted/50 text-muted-foreground text-sm hover:bg-muted transition-colors"
+                    className="hidden sm:flex items-center gap-2 h-9 px-4 rounded-lg border bg-muted/30 text-muted-foreground text-sm hover:bg-muted/50 transition-all duration-200 min-w-[200px] lg:min-w-[260px]"
                   >
-                    <Search className="size-3.5" />
-                    <span className="text-xs">Search</span>
-                    <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
+                    <Search className="size-3.5 shrink-0" />
+                    <span className="text-xs flex-1 text-left">Search commands...</span>
+                    <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-background/80 px-1.5 font-mono text-[10px] font-medium text-muted-foreground shrink-0">
                       <span className="text-xs">⌘</span>K
                     </kbd>
                   </button>
@@ -237,11 +239,10 @@ export function DashboardLayout({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
-                    variant="outline"
                     size="sm"
                     onClick={handleSync}
                     disabled={syncing}
-                    className="gap-2 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 dark:hover:bg-emerald-950/30 dark:hover:text-emerald-400 dark:hover:border-emerald-800 transition-colors"
+                    className="gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white border-0 shadow-sm shadow-emerald-200/50 dark:shadow-emerald-900/30 transition-all"
                   >
                     <RefreshCw
                       className={`size-3.5 ${syncing ? "animate-spin" : ""}`}
@@ -257,8 +258,29 @@ export function DashboardLayout({
 
       <div className="flex flex-1 overflow-hidden">
         {/* Sidebar — Desktop */}
-        <aside className="hidden md:flex w-56 flex-col border-r bg-gradient-to-b from-muted/40 via-muted/20 to-muted/10">
-          <nav className="flex-1 p-3 space-y-1">
+        <aside className="hidden md:flex w-56 flex-col border-r bg-gradient-to-b from-muted/40 via-muted/20 to-muted/10 sidebar-edge relative overflow-hidden">
+          {/* Sidebar gradient left edge */}
+          <div className="absolute left-0 top-0 bottom-0 w-[2px] bg-gradient-to-b from-emerald-500/60 via-teal-500/40 to-transparent" />
+
+          {/* Org Profile Section */}
+          <div className="p-3 pb-2">
+            <div className="flex items-center gap-2.5 px-2 py-2 rounded-lg bg-muted/30 border border-border/50">
+              <div className="flex items-center justify-center size-8 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white text-xs font-bold shadow-sm shrink-0">
+                {orgName.charAt(0).toUpperCase()}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold truncate">{orgName}</p>
+                <span className="inline-flex items-center gap-1 text-[9px] font-medium text-emerald-600 dark:text-emerald-400">
+                  <Sparkles className="size-2.5" />
+                  Pro Plan
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="mx-3 border-t border-border/40" />
+
+          <nav className="flex-1 p-3 pt-2 space-y-0.5">
             {navItemsWithBadges.map((item) => (
               <motion.button
                 key={item.id}
@@ -296,17 +318,61 @@ export function DashboardLayout({
           </nav>
 
           {/* Sidebar Bottom Section */}
-          <div className="p-3 space-y-3 border-t">
-            <div className="flex items-center gap-2 px-3 py-2">
-              <div className="relative">
-                <div className="size-2 rounded-full bg-emerald-500" />
-                <div className="absolute inset-0 size-2 rounded-full bg-emerald-500 animate-ping opacity-40" />
-              </div>
-              <span className="text-xs text-muted-foreground">All systems live</span>
+          <div className="p-3 space-y-2 border-t">
+            {/* Quick Actions */}
+            <div className="flex items-center gap-1 px-1">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    onClick={handleSync}
+                    disabled={syncing}
+                    className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-[10px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
+                  >
+                    <RefreshCw className={`size-3 ${syncing ? "animate-spin" : ""}`} />
+                    Sync
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>Sync data</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    onClick={handleGenerateBrief}
+                    className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-[10px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
+                  >
+                    <Zap className="size-3" />
+                    Brief
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>Generate brief</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    onClick={handleToggleTheme}
+                    className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-[10px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
+                  >
+                    {theme === "dark" ? <Sun className="size-3" /> : <Moon className="size-3" />}
+                    Theme
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>Toggle theme</TooltipContent>
+              </Tooltip>
             </div>
-            <div className="px-3 py-2 rounded-lg bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-950/30 dark:to-teal-950/20 border border-emerald-100 dark:border-emerald-900/30">
-              <p className="text-[10px] font-medium text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">Pro Tip</p>
-              <p className="text-[11px] text-emerald-600 dark:text-emerald-500 mt-0.5">Press <kbd className="font-mono text-[10px] px-0.5 py-px rounded bg-emerald-100 dark:bg-emerald-900/50">⌘K</kbd> to open command palette</p>
+
+            <div className="flex items-center gap-2 px-2 py-1.5">
+              <div className="relative">
+                <div className="size-2 rounded-full bg-emerald-500 breathing-dot" />
+                <div className="absolute inset-0 size-2 rounded-full bg-emerald-500 animate-ping opacity-30" />
+              </div>
+              <span className="text-[10px] text-muted-foreground font-medium">All systems live</span>
+            </div>
+            <div className="px-2.5 py-2 rounded-lg bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-950/30 dark:to-teal-950/20 border border-emerald-200/60 dark:border-emerald-900/30">
+              <div className="flex items-center gap-1.5 mb-1">
+                <Lightbulb className="size-3 text-emerald-600 dark:text-emerald-400" />
+                <p className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">Pro Tip</p>
+              </div>
+              <p className="text-[11px] text-emerald-600 dark:text-emerald-500 leading-relaxed">Press <kbd className="font-mono text-[10px] px-0.5 py-px rounded bg-emerald-100 dark:bg-emerald-900/50">⌘K</kbd> to open command palette</p>
             </div>
           </div>
         </aside>
@@ -329,21 +395,25 @@ export function DashboardLayout({
           </main>
 
           {/* Footer — Desktop (inside main area so sidebar doesn't push it) */}
-          <footer className="hidden md:block border-t py-3 px-6 bg-gradient-to-r from-muted/30 via-muted/20 to-muted/30 mt-auto">
+          <footer className="hidden md:block py-3 px-6 bg-gradient-to-r from-muted/30 via-background to-muted/30 mt-auto footer-gradient-border">
             <div className="flex items-center justify-between">
               <p className="text-xs text-muted-foreground">
                 Powered by{" "}
                 <span className="font-semibold bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent">
                   Runway Report AI
                 </span>
-                {" · "}Your Fractional CFO Agent
+                {" · "}Your Fractional CFO Agent{" "}
+                <span className="inline-flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400">
+                  <Sparkles className="size-2.5" />
+                  Built with AI
+                </span>
               </p>
               <div className="flex items-center gap-4 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1">
                   <div className="size-1.5 rounded-full bg-emerald-500" />
                   All systems operational
                 </span>
-                <span>v1.0</span>
+                <span className="text-emerald-600 dark:text-emerald-400 font-medium">v1.0</span>
               </div>
             </div>
           </footer>
@@ -351,31 +421,37 @@ export function DashboardLayout({
       </div>
 
       {/* Bottom Nav — Mobile */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t mobile-nav-glass safe-area-pb">
-        <div className="flex items-center justify-around h-16">
-          {navItems.map((item) => (
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 mobile-nav-glass safe-area-pb shadow-[0_-4px_16px_-4px_oklch(0.205_0_0/8%)] dark:shadow-[0_-4px_16px_-4px_oklch(0_0_0/30%)]">
+        <div className="flex items-center justify-around h-16 px-2">
+          {navItemsWithBadges.map((item) => (
             <button
               key={item.id}
               onClick={() => onTabChange(item.id)}
-              className={`flex flex-col items-center justify-center gap-1 px-3 py-2 min-w-[56px] rounded-lg transition-all duration-150 ${
-                activeTab === item.id
-                  ? "text-emerald-600"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
+              className="flex flex-col items-center justify-center gap-0.5 px-2 py-1.5 min-w-[48px] rounded-lg transition-all duration-200 relative"
+              whileTap={{ scale: 0.92 }}
             >
-              <div className="relative">
+              <div className={`relative p-1 rounded-md transition-colors ${
+                activeTab === item.id
+                  ? "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30"
+                  : "text-muted-foreground"
+              }`}>
                 {item.icon}
-                {activeTab === item.id && (
-                  <motion.div
-                    layoutId="mobile-nav-dot"
-                    className="absolute -bottom-1 left-1/2 -translate-x-1/2 size-1 rounded-full bg-emerald-600"
-                    transition={{ type: "spring", bounce: 0.2, duration: 0.4 }}
-                  />
+                {item.badge && item.badge > 0 && (
+                  <span className="absolute -top-1 -right-1 inline-flex items-center justify-center size-3.5 rounded-full bg-emerald-500 text-[8px] font-bold text-white">
+                    {item.badge}
+                  </span>
                 )}
               </div>
-              <span className={`text-[10px] font-medium ${activeTab === item.id ? "text-emerald-600" : ""}`}>
+              <span className={`text-[9px] font-medium transition-colors ${activeTab === item.id ? "text-emerald-600" : "text-muted-foreground"}`}>
                 {item.label}
               </span>
+              {activeTab === item.id && (
+                <motion.div
+                  layoutId="mobile-nav-underline"
+                  className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 h-0.5 w-4 rounded-full bg-emerald-600"
+                  transition={{ type: "spring", bounce: 0.2, duration: 0.4 }}
+                />
+              )}
             </button>
           ))}
         </div>

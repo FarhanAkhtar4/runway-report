@@ -21,6 +21,9 @@ import { GoalTracker } from "./goal-tracker";
 import { ReportSummary } from "./report-summary";
 import { PeriodComparison } from "./period-comparison";
 import { DataHealth } from "./data-health";
+import { WelcomeBanner } from "./welcome-banner";
+import { FinancialBenchmarks } from "./financial-benchmarks";
+import { MrrMilestone } from "./mrr-milestone";
 import { format, parseISO } from "date-fns";
 
 const containerVariants = {
@@ -121,6 +124,13 @@ export function Overview() {
       animate="show"
       className="space-y-6"
     >
+      {/* Welcome Banner */}
+      <WelcomeBanner
+        orgName={data.organization.name}
+        latestSnapshot={latestSnapshot}
+        mrrTrend={mrrTrend}
+      />
+
       {/* Page Header with Status Banner */}
       <motion.div variants={itemVariants} className="space-y-4">
         <div className="flex items-start justify-between">
@@ -189,6 +199,15 @@ export function Overview() {
         </motion.div>
       </div>
 
+      {/* Financial Benchmarks */}
+      <motion.div variants={itemVariants}>
+        <FinancialBenchmarks
+          latestSnapshot={latestSnapshot}
+          previousSnapshot={previousSnapshot}
+          mrrTrend={mrrTrend}
+        />
+      </motion.div>
+
       {/* MRR Trend + MRR Breakdown Row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <motion.div variants={itemVariants} className="lg:col-span-2">
@@ -198,6 +217,11 @@ export function Overview() {
           <MrrBreakdown snapshot={latestSnapshot} />
         </motion.div>
       </div>
+
+      {/* MRR Milestone Tracker */}
+      <motion.div variants={itemVariants}>
+        <MrrMilestone latestSnapshot={latestSnapshot} mrrTrend={mrrTrend} />
+      </motion.div>
 
       {/* Subscription + Cash Flow Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

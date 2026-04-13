@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { motion } from "framer-motion";
 import {
   Building2,
@@ -33,7 +33,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { useSeedData, useDashboard } from "./hooks";
+import { useSeedData, useSettings, useUpdateSettings } from "./hooks";
 import { toast } from "sonner";
 
 type SyncFrequency = "daily" | "weekly" | "monthly";
@@ -44,9 +44,11 @@ const cardAnimation = {
 };
 
 export function Settings() {
-  const { data } = useDashboard();
+  const { data: settings, isLoading: settingsLoading } = useSettings();
+  const updateSettings = useUpdateSettings();
   const seedData = useSeedData();
-  const [orgName, setOrgName] = useState(data?.organization?.name || "");
+
+  const [orgName, setOrgName] = useState("");
   const [notifications, setNotifications] = useState({
     weeklyBrief: true,
     runwayAlerts: true,
@@ -63,6 +65,23 @@ export function Settings() {
   const [compactView, setCompactView] = useState(false);
   const [showSparklines, setShowSparklines] = useState(true);
   const [currency, setCurrency] = useState("USD");
+
+  // Populate form from persisted settings when they load
+  useEffect(() => {
+    if (settings) {
+      setOrgName(settings.orgName);
+      setNotifications({
+        weeklyBrief: settings.weeklyBrief,
+        runwayAlerts: settings.runwayAlerts,
+        syncComplete: settings.syncComplete,
+      });
+      setSyncFrequency(settings.syncFrequency as SyncFrequency);
+      setCompactView(settings.compactView);
+      setShowSparklines(settings.showSparklines);
+      setCurrency(settings.currency);
+      setRetention(String(settings.retentionDays));
+    }
+  }, [settings]);
 
   const nextSyncEstimate = useMemo(() => {
     const now = new Date();
@@ -90,10 +109,24 @@ export function Settings() {
 
   const handleSave = async () => {
     setSaving(true);
-    // Simulate save delay
-    await new Promise((r) => setTimeout(r, 800));
-    setSaving(false);
-    toast.success("Settings saved successfully");
+    try {
+      await updateSettings.mutateAsync({
+        orgName,
+        weeklyBrief: notifications.weeklyBrief,
+        runwayAlerts: notifications.runwayAlerts,
+        syncComplete: notifications.syncComplete,
+        syncFrequency,
+        compactView,
+        showSparklines,
+        currency,
+        retentionDays: parseInt(retention, 10) || 90,
+      });
+      toast.success("Settings saved successfully");
+    } catch {
+      toast.error("Failed to save settings");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleReset = async () => {
@@ -111,6 +144,29 @@ export function Settings() {
   const handleRegenerateKey = (keyName: string) => {
     toast.success(`${keyName} regenerated successfully`);
   };
+
+  // Loading state while settings are being fetched
+  if (settingsLoading) {
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+        className="space-y-6 max-w-2xl"
+      >
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
+          <p className="text-muted-foreground text-sm mt-1">
+            Manage your organization and preferences
+          </p>
+        </div>
+        <div className="flex items-center justify-center py-20">
+          <Loader2 className="size-8 animate-spin text-emerald-600" />
+          <span className="ml-3 text-muted-foreground">Loading settings...</span>
+        </div>
+      </motion.div>
+    );
+  }
 
   return (
     <motion.div

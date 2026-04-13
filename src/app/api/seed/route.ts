@@ -6,6 +6,7 @@ export async function GET() {
     // Clean existing data (reverse dependency order)
     await db.weeklyBrief.deleteMany();
     await db.financialSnapshot.deleteMany();
+    await db.settings.deleteMany();
     await db.integration.deleteMany();
     await db.organization.deleteMany();
 
@@ -126,6 +127,13 @@ export async function GET() {
       });
     }
 
+    // Create default settings
+    await db.settings.upsert({
+      where: { orgId: org.id },
+      update: { orgName: org.name },
+      create: { orgId: org.id, orgName: org.name },
+    });
+
     return Response.json({
       success: true,
       orgId: org.id,
@@ -135,6 +143,7 @@ export async function GET() {
         integrations: 1,
         snapshots: 12,
         briefs: 4,
+        settings: 1,
       },
     });
   } catch (error) {

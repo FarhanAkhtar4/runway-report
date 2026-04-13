@@ -410,3 +410,102 @@ table tbody tr {
 .counter-flash {
   animation: counter-flash 0.8s ease-out;
 }
+
+/* ── Round 5 Styling Enhancements ──────────────────────────────── */
+
+/* Header shadow with gradient fade */
+.header-shadow {
+  box-shadow:
+    0 1px 0 oklch(0.922 0 0),
+    0 4px 16px -4px oklch(0.205 0 0 / 6%);
+}
+
+.dark .header-shadow {
+  box-shadow:
+    0 1px 0 oklch(1 0 0 / 6%),
+    0 4px 16px -4px oklch(0 0 0 / 30%);
+}
+
+/* Sidebar left edge gradient */
+.sidebar-edge::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(180deg, oklch(0.55 0.2 160 / 60%), oklch(0.5 0.15 180 / 40%), transparent 80%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Active sidebar item hover glow */
+.sidebar-active-gradient:hover {
+  box-shadow:
+    0 2px 8px oklch(0.55 0.2 160 / 25%),
+    0 4px 16px oklch(0.55 0.2 160 / 15%),
+    inset 0 1px 0 oklch(1 0 0 / 20%);
+}
+
+/* Breathing dot animation for status indicators */
+@keyframes breathe {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(0.85); }
+}
+
+.breathing-dot {
+  animation: breathe 2.5s ease-in-out infinite;
+}
+
+/* More subtle dot pattern */
+.dot-pattern {
+  background-image: radial-gradient(oklch(0.8 0 0 / 12%) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.dark .dot-pattern {
+  background-image: radial-gradient(oklch(1 0 0 / 3%) 1px, transparent 1px);
+}
+
+/* Footer gradient top border */
+.footer-gradient-border {
+  border-top: 1px solid transparent;
+  background-image:
+    linear-gradient(to right, oklch(0.97 0 0 / 30%), oklch(1 0 0), oklch(0.97 0 0 / 30%)),
+    linear-gradient(to right, oklch(0.55 0.2 160 / 15%), oklch(0.5 0.15 180 / 10%), oklch(0.55 0.2 160 / 15%));
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+}
+
+.dark .footer-gradient-border {
+  background-image:
+    linear-gradient(to right, oklch(0.145 0 0), oklch(0.205 0 0), oklch(0.145 0 0)),
+    linear-gradient(to right, oklch(0.55 0.2 160 / 8%), oklch(0.5 0.15 180 / 5%), oklch(0.55 0.2 160 / 8%));
+}
+
+/* Sidebar entrance animation */
+@keyframes sidebar-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+aside.sidebar-edge {
+  animation: sidebar-slide-in 0.4s ease-out;
+}
+
+/* Mobile nav underline animation */
+@keyframes nav-underline-grow {
+  from { width: 0; opacity: 0; }
+  to { width: 16px; opacity: 1; }
+}
+
+/* Smooth sidebar badge transitions */
+.sidebar-badge-enter {
+  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}

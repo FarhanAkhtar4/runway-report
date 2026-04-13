@@ -147,6 +147,7 @@ export function useSeedData() {
       queryClient.invalidateQueries({ queryKey: ["snapshots"] });
       queryClient.invalidateQueries({ queryKey: ["briefs"] });
       queryClient.invalidateQueries({ queryKey: ["integrations"] });
+      queryClient.invalidateQueries({ queryKey: ["settings"] });
     },
   });
 }
@@ -171,6 +172,52 @@ export function useWeeklySync() {
       queryClient.invalidateQueries({ queryKey: ["snapshots"] });
       queryClient.invalidateQueries({ queryKey: ["briefs"] });
       queryClient.invalidateQueries({ queryKey: ["integrations"] });
+    },
+  });
+}
+
+export interface SettingsData {
+  id: string;
+  orgId: string;
+  orgName: string;
+  weeklyBrief: boolean;
+  runwayAlerts: boolean;
+  syncComplete: boolean;
+  syncFrequency: string;
+  compactView: boolean;
+  showSparklines: boolean;
+  currency: string;
+  retentionDays: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function useSettings(orgId: string = DEFAULT_ORG_ID) {
+  return useQuery<SettingsData | null>({
+    queryKey: ["settings", orgId],
+    queryFn: async () => {
+      const res = await fetch(`/api/settings?orgId=${orgId}`);
+      if (!res.ok) throw new Error("Failed to fetch settings");
+      const data = await res.json();
+      return data.settings;
+    },
+  });
+}
+
+export function useUpdateSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (updates: Record<string, unknown>) => {
+      const res = await fetch("/api/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orgId: "demo", ...updates }),
+      });
+      if (!res.ok) throw new Error("Failed to update settings");
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["settings"] });
     },
   });
 }

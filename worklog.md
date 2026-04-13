@@ -779,3 +779,105 @@ Task: Create Command Palette (Cmd+K), Cash Balance Trend Chart, and integrate in
 - Overview updated with Cash Balance Trend chart
 - All components use "use client", shadcn/ui, motion, Lucide icons, TypeScript
 - Matches existing code style (emerald color scheme, Framer Motion animations)
+
+---
+Task ID: 6-7
+Agent: Feature Development
+Task: Create 3 new dashboard features — Financial Benchmarks, Welcome Banner, MRR Milestone Tracker
+
+## Work Log
+
+### 1. Financial Benchmarks Component (`financial-benchmarks.tsx`)
+
+- Card with "Industry Benchmarks" title and BarChart3 icon with teal-to-emerald gradient
+- Description: "How you compare to SaaS industry standards"
+- 6 benchmark comparison rows, each with:
+  - Colored icon (green/amber/red based on status)
+  - Metric name + your value
+  - Horizontal progress bar with benchmark marker dot
+  - Benchmark label on the right
+  - Status label below ("Above benchmark", "Near benchmark", "Below benchmark")
+- Benchmarks implemented:
+  1. **MRR Growth Rate**: Your mrrTrend%, Benchmark >5%/mo (higher is better)
+  2. **Churn Rate**: Your (churned/active)%, Benchmark <3% (lower is better)
+  3. **Runway**: Your runwayMonths, Benchmark >12 months (higher is better)
+  4. **Burn Multiple**: Your burnRate/mrr, Benchmark <1.5x (lower is better)
+  5. **Revenue per Employee**: Your mrr/activeSubs*50, Benchmark >$150K/yr (higher is better)
+  6. **Cash Runway Coverage**: Your cashBalance/monthlyBurn, Benchmark >6 months (higher is better)
+- Color coding: green (above benchmark), amber (near benchmark, ~70-130%), red (below benchmark)
+- Progress bar with animated fill (Framer Motion) and benchmark marker line/dot
+- Footer note: "Benchmarks based on median SaaS metrics for bootstrapped companies"
+- Props: `{ latestSnapshot: FinancialSnapshot; previousSnapshot: FinancialSnapshot | null; mrrTrend: number | null }`
+- Staggered entrance animations (delay: i * 0.08s)
+
+### 2. Welcome Back Banner (`welcome-banner.tsx`)
+
+- Time-based greeting: "Good morning/afternoon/evening, {orgName}" based on current hour
+- Contextual subtitle:
+  - MRR growing: "Your revenue is trending up — here's your weekly overview"
+  - MRR declining: "Let's review what's happening with your metrics"
+  - Default: "Here's your financial overview for this week"
+- Current date formatted as "Tuesday, April 14, 2026" with Calendar icon
+- Decorative gradient background (emerald tones) with blurred gradient orbs
+- "Quick Stats" pills showing: MRR value, Runway months, Health status (Healthy/Caution/Critical)
+- Pills have glass-morphism effect (bg-white/70 backdrop-blur-sm)
+- Dismissible with X button — stores dismissal in localStorage with daily key
+  - Uses lazy initializer pattern for useState to avoid lint error (setState-in-effect)
+  - Key format: `runway-report-welcome-dismissed-{year}-{month}-{date}` — resets each day
+- AnimatePresence for smooth enter/exit animations
+- Bottom gradient border accent line
+- Props: `{ orgName: string; latestSnapshot: FinancialSnapshot | null; mrrTrend: number | null }`
+
+### 3. MRR Milestone Tracker (`mrr-milestone.tsx`)
+
+- Card with "MRR Milestones" title and Trophy icon with amber-to-yellow gradient
+- Milestones tracked: $25K, $50K, $75K, $100K, $150K, $200K, $500K, $1M
+- Current MRR value prominently displayed
+- Next milestone displayed with Sparkles icon + pulse animation
+- Progress bar showing progress toward next milestone:
+  - Animated fill (Framer Motion, 1s easeOut with 0.2s delay)
+  - Milestone markers along the bar (colored vertical ticks)
+  - "X% to next milestone" text
+  - Estimated weeks to reach next milestone (based on current mrrTrend)
+- Past milestones shown as checkmark pills in a horizontal wrap layout:
+  - Staggered entrance animations (delay: i * 0.06s + 0.3s)
+  - Emerald green background with border
+- Next milestone sparkle card at bottom:
+  - Amber gradient background with border
+  - Star icon with pulsing glow animation (scale + opacity loop)
+  - Remaining amount and percentage complete
+  - Estimated weeks to reach (if mrrTrend > 0)
+- Celebration animation (confetti-like particles):
+  - 12 animated particles with random positions, colors, and timing
+  - Triggers when MRR is within 5% above a milestone (recently achieved)
+  - Infinite loop with repeatDelay
+- All calculations are deterministic math — no AI
+- Props: `{ latestSnapshot: FinancialSnapshot; mrrTrend: number | null }`
+
+### 4. Dashboard Integration (`overview.tsx`)
+
+- Imported WelcomeBanner, FinancialBenchmarks, MrrMilestone
+- WelcomeBanner added as the very first element (before page header)
+- FinancialBenchmarks added after CFO Insights + Weekly Comparison row as its own row
+- MrrMilestone added after MRR Trend + MRR Breakdown row as its own section
+
+### 5. Bug Fix
+
+- Fixed lint error in welcome-banner.tsx: `react-hooks/set-state-in-effect` error
+- Refactored from useEffect with setState to lazy useState initializer pattern
+- Reads localStorage in initializer function (with SSR guard `typeof window === "undefined"`)
+
+## QA Verification
+
+- Lint passes clean (0 errors, 0 warnings)
+- Dev server compiles successfully (all API routes returning 200)
+- No new npm packages installed
+- All existing functionality preserved
+- Matches existing code style (emerald theme, shadcn/ui, Framer Motion animations, "use client" directive)
+
+## Component Inventory Update (30 total)
+
+New components added:
+- `financial-benchmarks.tsx` — SaaS industry benchmark comparison with 6 metrics
+- `welcome-banner.tsx` — Time-based personalized greeting with quick stats pills
+- `mrr-milestone.tsx` — MRR milestone tracker with progress bar and confetti animation
