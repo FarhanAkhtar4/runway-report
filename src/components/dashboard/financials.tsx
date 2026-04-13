@@ -85,6 +85,29 @@ export function Financials() {
       })
     : [];
 
+  const handleExportCSV = (data: FinancialSnapshot[]) => {
+    const headers = ["Date", "MRR", "Active Subscriptions", "New Trials", "Churned", "Cash Balance", "Burn Rate", "Runway (months)"];
+    const rows = data.map((s) => [
+      s.date,
+      s.mrr.toFixed(2),
+      s.activeSubscriptions.toString(),
+      s.newTrials.toString(),
+      s.churnedSubscriptions.toString(),
+      s.cashBalance.toFixed(2),
+      s.burnRateCalculated.toFixed(2),
+      s.runwayMonths.toFixed(1),
+    ]);
+
+    const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `runway-report-financials-${new Date().toISOString().split("T")[0]}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   if (isLoading) {
     return (
       <div className="space-y-6">
@@ -125,7 +148,7 @@ export function Financials() {
             All weekly financial snapshots
           </p>
         </div>
-        <Button variant="outline" size="sm" className="gap-2">
+        <Button variant="outline" size="sm" className="gap-2" onClick={() => handleExportCSV(sortedSnapshots)}>
           <Download className="size-3.5" />
           Export CSV
         </Button>

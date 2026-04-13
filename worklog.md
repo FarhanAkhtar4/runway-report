@@ -129,3 +129,72 @@ Task: QA testing, bug fixes, new features, and styling improvements
 - Charts use static data from seed — weekly-sync adds random noise which may produce less clean trends
 - Mobile health score gauge is hidden (only visible on sm+ screens) to save space
 - No actual Stripe API integration (simulated data only)
+
+---
+Task ID: 7 (Cron Review Round 2)
+Agent: QA + Feature Development
+Task: QA testing, new features, styling improvements, and bug fixes
+
+## Current Project Status Assessment
+- App is stable with all 5 tabs working, zero console errors
+- 10 API routes operational, lint clean, all agent-browser QA passes
+- Previous round added Health Score, Cash Flow chart, MRR Breakdown, Alerts
+- Previous bugs fixed (brief dates, Badge import)
+
+## QA Results
+- agent-browser tested all tabs: Dashboard, Financials, Briefs, Integrations, Settings
+- Dark mode tested and working
+- Mobile responsive view tested
+- Sync and brief generation tested
+- Export CSV button was non-functional (visual only) — now fixed
+
+## New Features Added
+
+1. **Animated Number Counters** (`use-animated-counter.ts` + KPI cards)
+   - KPI values now animate from 0 to their target on mount
+   - Uses cubic ease-out for smooth deceleration
+   - requestAnimationFrame-based with proper cleanup
+   - Each KPI card shows the animated value
+
+2. **Sparkline Mini-Charts in KPI Cards** (`sparkline.tsx`)
+   - Each KPI card now shows a tiny trend line (8 data points)
+   - Color-coded: green for positive trends, red for negative
+   - Area fill with animated path drawing
+   - End-point dot with scale animation
+   - Burn rate sparkline inverts color (lower = better)
+
+3. **Week-over-Week Comparison Panel** (`weekly-comparison.tsx`)
+   - 6-metric grid comparing current vs previous week
+   - Shows previous → current values with delta and percentage
+   - Color-coded: green for positive changes, red for negative
+   - Inverted logic for burn rate (lower is better = green)
+   - Background tinting per metric
+
+4. **Activity Timeline** (`activity-timeline.tsx`)
+   - Shows recent events: data syncs, briefs generated/sent, integration status, MRR milestones, runway warnings
+   - Timeline connector line between items
+   - Color-coded event icons
+   - Generated from snapshots + briefs + integrations data
+   - Limited to 8 most recent events
+   - Positioned alongside Runway Forecast chart
+
+5. **Working Export CSV** (Financials tab)
+   - Clicking "Export CSV" now generates and downloads a real CSV file
+   - Includes all columns: Date, MRR, Subscriptions, Trials, Churn, Cash, Burn, Runway
+   - Auto-named: `runway-report-financials-YYYY-MM-DD.csv`
+
+## Styling Improvements
+- KPI cards: sparklines added below icons, animated counters, better flex layout
+- Overview: new Weekly Comparison and Activity Timeline sections
+- Runway Forecast now shares row with Activity Timeline (2/3 + 1/3 split)
+
+## Bugs Fixed
+- Fixed lint error in use-animated-counter.ts (setState in effect)
+- Refactored hook to use requestAnimationFrame with cleanup
+- Removed unused eslint-disable directive
+
+## Unresolved Issues / Risks
+- The animated counter hook uses `current` in dependency array which could cause re-renders (acceptable for MVP)
+- Activity timeline generates events client-side from data — could be improved with a dedicated activity_events table
+- No actual email sending for briefs (status "sent" is set during seed)
+- Integration connect buttons still show toast messages instead of real OAuth

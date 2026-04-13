@@ -12,12 +12,15 @@ import {
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import type { FinancialSnapshot } from "./hooks";
+import { Sparkline } from "./sparkline";
+import { useAnimatedCounter } from "./use-animated-counter";
 
 interface KpiCardsProps {
   latestSnapshot: FinancialSnapshot | null;
   previousSnapshot: FinancialSnapshot | null;
   mrrTrend: number | null;
   subscriptionTrend: number | null;
+  recentSnapshots?: FinancialSnapshot[];
 }
 
 const containerVariants = {
@@ -94,12 +97,15 @@ function getCardGradient(title: string): string {
 interface KpiCardData {
   title: string;
   value: string;
+  rawValue: number;
   trend: number | null;
   icon: React.ReactNode;
   iconBg: string;
   suffix?: string;
   special?: "runway";
   runwayMonths?: number;
+  sparklineKey?: "mrr" | "activeSubscriptions" | "cashBalance" | "burnRateCalculated" | "runwayMonths";
+  sparklineColor?: string;
 }
 
 export function KpiCards({
@@ -107,6 +113,7 @@ export function KpiCards({
   previousSnapshot,
   mrrTrend,
   subscriptionTrend,
+  recentSnapshots = [],
 }: KpiCardsProps) {
   if (!latestSnapshot) return null;
 
@@ -126,20 +133,27 @@ export function KpiCards({
     {
       title: "Monthly Recurring Revenue",
       value: formatCurrency(latestSnapshot.mrr),
+      rawValue: latestSnapshot.mrr,
       trend: mrrTrend,
       icon: <DollarSign className="size-4" />,
       iconBg: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300",
+      sparklineKey: "mrr",
+      sparklineColor: "#059669",
     },
     {
       title: "Active Subscriptions",
       value: formatNumber(latestSnapshot.activeSubscriptions),
+      rawValue: latestSnapshot.activeSubscriptions,
       trend: subscriptionTrend,
       icon: <Users className="size-4" />,
       iconBg: "bg-teal-100 text-teal-700 dark:bg-teal-900/50 dark:text-teal-300",
+      sparklineKey: "activeSubscriptions",
+      sparklineColor: "#0d9488",
     },
     {
       title: "Runway Months",
       value: latestSnapshot.runwayMonths.toFixed(1),
+      rawValue: latestSnapshot.runwayMonths,
       trend: null,
       icon: <Clock className="size-4" />,
       iconBg: getRunwayBg(latestSnapshot.runwayMonths) +
@@ -148,20 +162,28 @@ export function KpiCards({
       suffix: "months",
       special: "runway",
       runwayMonths: latestSnapshot.runwayMonths,
+      sparklineKey: "runwayMonths",
+      sparklineColor: latestSnapshot.runwayMonths > 6 ? "#059669" : latestSnapshot.runwayMonths >= 3 ? "#d97706" : "#e11d48",
     },
     {
       title: "Monthly Burn Rate",
       value: formatCurrency(latestSnapshot.burnRateCalculated),
+      rawValue: latestSnapshot.burnRateCalculated,
       trend: burnTrend,
       icon: <Flame className="size-4" />,
       iconBg: "bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300",
+      sparklineKey: "burnRateCalculated",
+      sparklineColor: "#d97706",
     },
     {
       title: "Cash Balance",
       value: formatCurrency(latestSnapshot.cashBalance),
+      rawValue: latestSnapshot.cashBalance,
       trend: cashTrend,
       icon: <Wallet className="size-4" />,
       iconBg: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
+      sparklineKey: "cashBalance",
+      sparklineColor: "#475569",
     },
   ];
 
@@ -198,14 +220,12 @@ export function KpiCards({
 
               <CardContent className="p-4 sm:p-5 relative">
                 <div className="flex items-start justify-between">
-                  <div className="space-y-2">
+                  <div className="space-y-2 flex-1 min-w-0">
                     <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                       {card.title}
                     </p>
                     <div className="flex items-baseline gap-2">
-                      <p className="text-2xl font-bold tracking-tight">
-                        {card.value}
-                      </p>
+                      <AnimatedValue value={card.rawValue} format={card.title} fallback={card.value} />
                       {card.suffix && (
                         <span className="text-xs text-muted-foreground">
                           {card.suffix}
@@ -253,8 +273,19 @@ export function KpiCards({
                       </div>
                     )}
                   </div>
-                  <div className={`flex items-center justify-center size-9 rounded-lg ${card.iconBg}`}>
-                    {card.icon}
+                  <div className="flex flex-col items-end gap-2">
+                    <div className={`flex items-center justify-center size-9 rounded-lg ${card.iconBg}`}>
+                      {card.icon}
+                    </div>
+                    {card.sparklineKey && recentSnapshots.length > 1 && (
+                      <Sparkline
+                        snapshots={recentSnapshots}
+                        dataKey={card.sparklineKey}
+                        color={card.sparklineColor}
+                        width={72}
+                        height={24}
+                      />
+                    )}
                   </div>
                 </div>
               </CardContent>
@@ -264,6 +295,27 @@ export function KpiCards({
       })}
     </motion.div>
   );
+}
+
+/** Animated value display that counts up from 0 */
+function AnimatedValue({ value, format, fallback }: { value: number; format: string; fallback: string }) {
+  const animated = useAnimatedCounter(value, 800, true);
+
+  if (format === "Monthly Recurring Revenue" || format === "Monthly Burn Rate" || format === "Cash Balance") {
+    if (animated >= 1000000) return <span className="text-2xl font-bold tracking-tight">${(animated / 1000000).toFixed(1)}M</span>;
+    if (animated >= 1000) return <span className="text-2xl font-bold tracking-tight">${(animated / 1000).toFixed(1)}K</span>;
+    return <span className="text-2xl font-bold tracking-tight">${animated.toFixed(0)}</span>;
+  }
+
+  if (format === "Active Subscriptions") {
+    return <span className="text-2xl font-bold tracking-tight">{Math.round(animated).toLocaleString()}</span>;
+  }
+
+  if (format === "Runway Months") {
+    return <span className="text-2xl font-bold tracking-tight">{animated.toFixed(1)}</span>;
+  }
+
+  return <span className="text-2xl font-bold tracking-tight">{fallback}</span>;
 }
 
 export function KpiCardsSkeleton() {
